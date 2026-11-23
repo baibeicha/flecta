@@ -35,6 +35,12 @@ var ErrAudienceRequired = errors.New("oidc: flecta.oidc.audience is required for
 // тоже), и тогда проверка htu становится управляемой.
 var ErrPublicURLRequired = errors.New("oidc: flecta.oidc.public_url is required when dpop is enabled")
 
+// ErrReplayStoreRequired — DPoP включён, настроен Redis-store (HA), но общий
+// ReplayStore не задан через dpop.UseReplayStore, а in-memory режим явно не
+// разрешён. Fail-closed: иначе replay-защита работает только в пределах одной
+// реплики.
+var ErrReplayStoreRequired = errors.New("oidc: dpop with a Redis store requires dpop.UseReplayStore(...) or flecta.oidc.allow_in_memory_replay=true")
+
 // validateSection проверяет обязательные поля секции.
 func validateSection(cfg *Section) error {
 	if cfg.ResourceServer && cfg.Audience == "" {
@@ -155,6 +161,9 @@ type Section struct {
 	Login          bool `json:"login" default:"false"`
 	Introspection  bool `json:"introspection" default:"false"`
 	DPoP           bool `json:"dpop" default:"false"`
+	// AllowInMemoryReplay разрешает in-memory DPoP replay-кэш даже при
+	// настроенном Redis-store. Только для одного инстанса/разработки.
+	AllowInMemoryReplay bool `json:"allow_in_memory_replay" default:"false"`
 
 	FrontChannelLogout bool `json:"frontchannel_logout" default:"true"`
 	BackChannelLogout  bool `json:"backchannel_logout" default:"true"`

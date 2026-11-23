@@ -72,7 +72,7 @@ var (
 	ErrURL = errors.New("dpop: htu does not match request url")
 	// ErrIssuedAt — iat отсутствует или выходит за окно MaxAge.
 	ErrIssuedAt = errors.New("dpop: iat outside the allowed window")
-	// ErrJTI — jti отсутствует или пуст.
+	// ErrJTI — jti отсутствует, пуст или слишком длинный.
 	ErrJTI = errors.New("dpop: missing or empty jti")
 	// ErrReplay — proof с таким jti уже проверялся.
 	ErrReplay = errors.New("dpop: proof replay detected")
@@ -290,6 +290,17 @@ func currentReplay() ReplayStore {
 	defer defaultReplayMu.RUnlock()
 	return defaultReplay
 }
+
+// ReplayStoreConfigured сообщает, задан ли общий ReplayStore через
+// UseReplayStore. Нужен OIDC-сервису для fail-closed проверки HA-конфигурации.
+func ReplayStoreConfigured() bool { return currentReplay() != nil }
+
+const (
+	// maxJTI — максимальная длина jti (защита от раздувания ключей/памяти).
+	maxJTI = 128
+	// maxSeenJTI — верхняя граница in-memory replay-кэша одного Verifier.
+	maxSeenJTI = 10000
+)
 
 // Verifier проверяет DPoP proof и помнит jti для защиты от replay.
 // Нулевое значение также пригодно; безопасен для нескольких горутин.
@@ -531,7 +542,7 @@ func (v *Verifier) verify(ctx context.Context, method, rawURL, proof, accessToke
 	}
 
 	jti, ok := stringClaim(claims, "jti")
-	if !ok || jti == "" {
+	if !ok || jti == "" || len(jti) > maxJTI {
 		return "", ErrJTI
 	}
 
@@ -620,6 +631,18 @@ func (v *Verifier) remember(jti string, now time.Time, ttl time.Duration) error 
 	}
 	if expires, ok := v.seen[jti]; ok && now.Before(expires) {
 		return fmt.Errorf("%w: jti=%q", ErrReplay, jti)
+	}
+	if len(v.seen) >= maxSeenJTI {
+		// Кэш переполнен: удаляем запись с ближайшим истечением, чтобы
+		// ограничить память при потоке уникальных jti.
+		var oldest string
+		var oldestExp time.Time
+		for k, exp := range v.seen {
+			if oldest == "" || exp.Before(oldestExp) {
+				oldest, oldestExp = k, exp
+			}
+		}
+		delete(v.seen, oldest)
 	}
 	v.seen[jti] = now.Add(ttl)
 	return nil

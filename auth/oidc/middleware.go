@@ -41,6 +41,10 @@ func NewService(p *Provider, cfg *Section, authCfg *auth.Section, store auth.Sto
 		return nil, err
 	}
 	cfg = normalize(cfg)
+	if cfg.DPoP && authCfg != nil && authCfg.Store != nil && authCfg.Store.Type == "redis" &&
+		!dpop.ReplayStoreConfigured() && !cfg.AllowInMemoryReplay {
+		return nil, ErrReplayStoreRequired
+	}
 	if cfg.Login && !authModeValid(authCfg) {
 		return nil, errors.New("oidc: login requires flecta.auth.mode=stateful")
 	}

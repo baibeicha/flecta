@@ -12,6 +12,9 @@ classified explicitly).
 
 - API keys authenticator (`auth/apikey`): `flk_<id>_<secret>` format, hash-only
   storage, constant-time comparison, revocation and TTL.
+- HA revocation: `auth/storeredis.Revoker` (Redis denylist with TTL) for
+  `auth.WithRevoker`; DPoP replay entries are capped (10k) and jti is limited
+  to 128 bytes.
 - WebSocket hub (`web/websocket`): rooms, broadcast, presence, slow-client drop.
 - SSE resume (`web/sse`): ring buffer per stream, `Last-Event-ID` replay.
 - Outbox v3: `Stats`, `ListDead`, `ReplayDead`, `PurgeDead`, sharding.
@@ -33,6 +36,9 @@ classified explicitly).
   `cookie.enabled` without `csrf` is now a startup error unless
   `allow_cookie_without_csrf: true` is set explicitly. Unsafe cookie requests
   must also pass an Origin/Referer check (same host or `trusted_origins`).
+- `auth/oidc`: with `store.type=redis` and `dpop=true`, a shared
+  `dpop.UseReplayStore(...)` is required unless
+  `allow_in_memory_replay: true` is set; otherwise startup fails closed.
 - `httpc`: absolute URLs/allowlist, SSRF protection by default.
 - `broker/kafka`: plaintext requires explicit `allow_plaintext`.
 - `grpc`: plaintext/anonymous servers require explicit opt-in.
@@ -51,6 +57,12 @@ Pre-1.0.
   (recommended) or, only for trusted non-browser clients, set
   `allow_cookie_without_csrf: true`. If TLS terminates at a proxy, add the
   public origin to `trusted_origins` so the Origin/Referer check accepts it.
+- **auth (behavior change, WP2):** DPoP + Redis session store now requires a
+  shared replay store (`dpop.UseReplayStore`, e.g.
+  `storeredis.NewReplayCache`). Migration: register the replay cache or set
+  `allow_in_memory_replay: true` for a single instance. Redis users should also
+  pass `storeredis.NewRevoker(client)` to `auth.WithRevoker` so logout/refresh
+  rotation is visible across replicas (a startup warning is logged otherwise).
 
 ## [0.0.0] - 2026-11-23
 

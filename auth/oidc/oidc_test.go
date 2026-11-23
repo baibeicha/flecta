@@ -1372,3 +1372,40 @@ func TestDPoPHTUFromPublicURL(t *testing.T) {
 		t.Fatalf("proof for Host header: %d, want 401", resp.StatusCode)
 	}
 }
+
+type allowReplay struct{}
+
+func (allowReplay) Seen(context.Context, string, time.Duration) (bool, error) { return false, nil }
+
+// TestDPoPReplayStoreRequiredWithRedis: при Redis-store DPoP требует общий
+// ReplayStore либо явный allow_in_memory_replay (WP2).
+func TestDPoPReplayStoreRequiredWithRedis(t *testing.T) {
+	f := newFakeProvider(t)
+	sec := &oidc.Section{
+		Issuer: f.srv.URL, Audience: "api", ResourceServer: true,
+		DPoP: true, PublicURL: "https://api.example.test",
+	}
+	p, err := oidc.NewProvider(context.Background(), sec)
+	if err != nil {
+		t.Fatalf("NewProvider: %v", err)
+	}
+	authCfg := &auth.Section{Store: &auth.StoreSection{Type: "redis", Redis: &auth.RedisSection{Addr: "127.0.0.1:6379"}}}
+
+	dpop.UseReplayStore(nil)
+	t.Cleanup(func() { dpop.UseReplayStore(nil) })
+
+	if _, err := oidc.NewService(p, sec, authCfg, nil); !errors.Is(err, oidc.ErrReplayStoreRequired) {
+		t.Fatalf("without replay store: %v, want ErrReplayStoreRequired", err)
+	}
+
+	sec.AllowInMemoryReplay = true
+	if _, err := oidc.NewService(p, sec, authCfg, nil); err != nil {
+		t.Fatalf("explicit allow_in_memory_replay: %v", err)
+	}
+	sec.AllowInMemoryReplay = false
+
+	dpop.UseReplayStore(allowReplay{})
+	if _, err := oidc.NewService(p, sec, authCfg, nil); err != nil {
+		t.Fatalf("configured replay store: %v", err)
+	}
+}

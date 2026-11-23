@@ -70,6 +70,9 @@ func newHandler(cfg *Section, signer *jwt.Signer, store Store, log *slog.Logger)
 	if cfg.Cookie != nil && cfg.Cookie.Enabled && !cfg.CSRF && cfg.AllowCookieWithoutCSRF {
 		log.Warn("auth: cookie.enabled=true with allow_cookie_without_csrf=true: CSRF protection is disabled; use only for trusted non-browser clients")
 	}
+	if _, memory := h.revoker.(*MemoryRevoker); memory && cfg.Store != nil && cfg.Store.Type == "redis" {
+		log.Warn("auth: Redis session store configured but in-memory revoker is used; call auth.WithRevoker(storeredis.NewRevoker(client)) for HA logout/refresh rotation")
+	}
 	return h, nil
 }
 

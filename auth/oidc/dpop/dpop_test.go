@@ -1237,3 +1237,30 @@ func TestUseReplayStore(t *testing.T) {
 		t.Fatalf("global replay store must be used: %v", err)
 	}
 }
+
+func TestJTILengthLimit(t *testing.T) {
+	signer := newTestSigner(t)
+	now := time.Now()
+	long := newClaims(t, "GET", testURL, now)
+	long["jti"] = strings.Repeat("a", 129)
+	if _, err := dpop.NewVerifier().Verify("GET", testURL, signer.proof(t, signer.header(t), long)); !errors.Is(err, dpop.ErrJTI) {
+		t.Fatalf("129-byte jti: %v, want ErrJTI", err)
+	}
+	ok := newClaims(t, "GET", testURL, now)
+	ok["jti"] = strings.Repeat("a", 128)
+	if _, err := dpop.NewVerifier().Verify("GET", testURL, signer.proof(t, signer.header(t), ok)); err != nil {
+		t.Fatalf("128-byte jti must be accepted: %v", err)
+	}
+}
+
+func TestReplayStoreConfigured(t *testing.T) {
+	dpop.UseReplayStore(nil)
+	if dpop.ReplayStoreConfigured() {
+		t.Fatal("ReplayStoreConfigured must be false after reset")
+	}
+	dpop.UseReplayStore(&fakeReplayStore{seen: map[string]bool{}})
+	t.Cleanup(func() { dpop.UseReplayStore(nil) })
+	if !dpop.ReplayStoreConfigured() {
+		t.Fatal("ReplayStoreConfigured must be true after UseReplayStore")
+	}
+}
