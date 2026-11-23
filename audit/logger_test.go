@@ -200,3 +200,29 @@ func TestLogConcurrent(t *testing.T) {
 		}
 	}
 }
+
+func TestLoggerRedactsSensitiveMetadata(t *testing.T) {
+	var got Event
+	l := New(SinkFunc(func(_ context.Context, ev Event) error {
+		got = ev
+		return nil
+	}))
+	in := map[string]string{
+		"password": "p", "token": "t", "Authorization": "Bearer x",
+		"user": "alice", "path": "/orders",
+	}
+	if err := l.Log(context.Background(), Event{Metadata: in}); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"password", "token", "Authorization"} {
+		if got.Metadata[k] != "***redacted***" {
+			t.Fatalf("%s = %q, want redacted", k, got.Metadata[k])
+		}
+	}
+	if got.Metadata["user"] != "alice" || got.Metadata["path"] != "/orders" {
+		t.Fatalf("non-sensitive metadata changed: %v", got.Metadata)
+	}
+	if in["password"] != "p" || in["token"] != "t" {
+		t.Fatalf("caller metadata was mutated: %v", in)
+	}
+}

@@ -96,6 +96,7 @@ func (l *Logger) Log(ctx context.Context, ev Event) error {
 	if ev.IP == "" {
 		ev.IP = web.ClientIP(ctx)
 	}
+	ev.Metadata = redactMetadata(ev.Metadata)
 	if l.sink == nil {
 		return errNoSink
 	}
@@ -111,4 +112,23 @@ func (l *Logger) clock() time.Time {
 		return l.now()
 	}
 	return time.Now()
+}
+
+// redactMetadata маскирует значения по чувствительным ключам. Возвращается
+// копия: исходная карта вызывающего кода не мутируется.
+func redactMetadata(in map[string]string) map[string]string {
+	if len(in) == 0 {
+		return in
+	}
+	out := make(map[string]string, len(in))
+	for k, v := range in {
+		switch strings.ToLower(strings.TrimSpace(k)) {
+		case "password", "passwd", "secret", "token", "access_token", "refresh_token",
+			"authorization", "cookie", "api_key", "apikey", "dsn", "private_key":
+			out[k] = "***redacted***"
+		default:
+			out[k] = v
+		}
+	}
+	return out
 }

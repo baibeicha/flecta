@@ -20,6 +20,10 @@ classified explicitly).
 - GitHub OAuth: server-side one-time `StateStore` (`MemoryStateStore`,
   `WithStateStore`); the cookie carries only an opaque id, state+PKCE verifier
   stay server-side and are deleted on any callback path.
+- `web`: opt-in Content-Security-Policy (`http.csp`,
+  `SecurityHeadersWithCSP`), `/metrics` guard (`allow_cidr`/`token`),
+  `Router.StaticE` with directory validation, rejection of `..` path segments
+  (400), audit metadata redaction.
 - WebSocket hub (`web/websocket`): rooms, broadcast, presence, slow-client drop.
 - SSE resume (`web/sse`): ring buffer per stream, `Last-Event-ID` replay.
 - Outbox v3: `Stats`, `ListDead`, `ReplayDead`, `PurgeDead`, sharding.
@@ -76,6 +80,9 @@ Pre-1.0.
   `allow_absolute_urls: true` and the host is listed in `allowed_hosts`.
   Migration: for API aggregation, set both; same-host absolute URLs keep
   credentials, foreign hosts get only `User-Agent`/`X-Request-ID`.
+- **web (behavior change, WP7):** `max_header_bytes` default is 64 KiB (was
+  1 MiB); `Router.Static` now panics when the directory is missing (use
+  `StaticE` to handle the error); paths containing `..` are rejected with 400.
 
 ## [0.0.0] - 2026-11-23
 
