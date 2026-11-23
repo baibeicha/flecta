@@ -1,0 +1,28 @@
+go 1.27
+
+use (
+	.
+	./auth
+	./auth/storeredis
+	./auth/oidc
+	./cache/cached
+	./cache/memory
+	./cache/redis
+	./config/yaml
+	./config/toml
+	./db/mongo
+	./db/mysql
+	./db/postgres
+	./db/qb
+	./otel
+	./grpc
+	./broker/kafka
+	./broker/nats
+	./broker/rabbitmq
+	./web/websocket
+	./config/vault
+	./config/consul
+	./web/ratelimit/redis
+	./examples/microservices
+	./db/sqlite
+)

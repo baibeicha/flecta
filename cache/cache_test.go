@@ -1,0 +1,226 @@
+package cache
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+type fakeCache struct {
+	mu   sync.Mutex
+	data map[string][]byte
+	vers map[string]uint64
+	gets int
+}
+
+func newFakeCache() *fakeCache {
+	return &fakeCache{data: map[string][]byte{}, vers: map[string]uint64{}}
+}
+
+func (f *fakeCache) Get(_ context.Context, key string) ([]byte, bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.gets++
+	v, ok := f.data[key]
+	return v, ok, nil
+}
+
+func (f *fakeCache) Set(_ context.Context, key string, val []byte, _ time.Duration) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.data[key] = val
+	return nil
+}
+
+func (f *fakeCache) Delete(_ context.Context, key string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.data, key)
+	return nil
+}
+
+func (f *fakeCache) Version(_ context.Context, tag string) (uint64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.vers[tag], nil
+}
+
+func (f *fakeCache) Bump(_ context.Context, tags ...string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, tag := range tags {
+		f.vers[tag]++
+	}
+	return nil
+}
+
+func TestKeyAndHashKey(t *testing.T) {
+	if got := Key("users", "by_id", "42"); got != "users:by_id:42" {
+		t.Fatalf("key: %s", got)
+	}
+	a := HashKey("q", "SELECT 1", map[string]any{"b": 2, "a": 1})
+	b := HashKey("q", "SELECT 1", map[string]any{"a": 1, "b": 2})
+	if a != b {
+		t.Fatalf("hash must be stable: %s != %s", a, b)
+	}
+	if a == HashKey("q", "SELECT 2", map[string]any{"a": 1, "b": 2}) {
+		t.Fatal("different queries must differ")
+	}
+	if NamespaceOf(a) != "q" {
+		t.Fatalf("namespace: %s", NamespaceOf(a))
+	}
+}
+
+func TestJSONAndGetOrLoad(t *testing.T) {
+	ctx := context.Background()
+	c := newFakeCache()
+
+	var loads atomic.Int32
+	load := func(context.Context) (int, error) {
+		loads.Add(1)
+		return 42, nil
+	}
+
+	v, err := GetOrLoad[int](ctx, c, "n:answer", time.Minute, load)
+	if err != nil || v != 42 {
+		t.Fatalf("first load: %v %v", v, err)
+	}
+	v, err = GetOrLoad[int](ctx, c, "n:answer", time.Minute, load)
+	if err != nil || v != 42 {
+		t.Fatalf("second load: %v %v", v, err)
+	}
+	if loads.Load() != 1 {
+		t.Fatalf("loads = %d", loads.Load())
+	}
+}
+
+func TestGetOrLoadSingleflight(t *testing.T) {
+	ctx := context.Background()
+	c := newFakeCache()
+
+	var loads atomic.Int32
+	load := func(context.Context) (string, error) {
+		loads.Add(1)
+		time.Sleep(20 * time.Millisecond)
+		return "value", nil
+	}
+
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			v, err := GetOrLoad[string](ctx, c, "sf:key", time.Minute, load)
+			if err != nil || v != "value" {
+				t.Errorf("load: %v %v", v, err)
+			}
+		}()
+	}
+	wg.Wait()
+
+	if loads.Load() != 1 {
+		t.Fatalf("singleflight load calls = %d", loads.Load())
+	}
+}
+
+func TestGetOrLoadError(t *testing.T) {
+	boom := errors.New("boom")
+	_, err := GetOrLoad[int](context.Background(), newFakeCache(), "err:key", time.Minute,
+		func(context.Context) (int, error) { return 0, boom })
+	if !errors.Is(err, boom) {
+		t.Fatalf("want boom, got %v", err)
+	}
+}
+
+func TestVersionedKey(t *testing.T) {
+	ctx := context.Background()
+	c := newFakeCache()
+	if err := c.Bump(ctx, "users"); err != nil {
+		t.Fatal(err)
+	}
+	key, err := VersionedKey(ctx, c, []string{"users"}, "by_id:1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if key != "users:v1:by_id:1" {
+		t.Fatalf("key: %s", key)
+	}
+	if err := c.Bump(ctx, "users"); err != nil {
+		t.Fatal(err)
+	}
+	key2, _ := VersionedKey(ctx, c, []string{"users"}, "by_id:1")
+	if key2 != "users:v2:by_id:1" {
+		t.Fatalf("key2: %s", key2)
+	}
+}
+
+func TestVersionCacheTTL(t *testing.T) {
+	ctx := context.Background()
+	base := newFakeCache()
+	vc := NewVersionCache(base, time.Second).(*VersionCache)
+
+	now := time.Unix(1000, 0)
+	vc.now = func() time.Time { return now }
+
+	for i := 0; i < 5; i++ {
+		if _, err := vc.Version(ctx, "users"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if base.gets != 0 { // версия не через Get, проверяем счётчик вызовов через vers
+		t.Fatal("unexpected Get calls")
+	}
+
+	// версия закэширована: bump в бэкенде напрямую не виден
+	if err := base.Bump(ctx, "users"); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := vc.Version(ctx, "users"); v != 0 {
+		t.Fatalf("cached version = %d, want 0", v)
+	}
+
+	// через Bump обёртки — видно сразу
+	if err := vc.Bump(ctx, "users"); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := vc.Version(ctx, "users"); v != 2 {
+		t.Fatalf("after bump = %d, want 2", v)
+	}
+
+	// истечение локального кэша
+	now = now.Add(2 * time.Second)
+	if v, _ := vc.Version(ctx, "users"); v != 2 {
+		t.Fatalf("after ttl = %d", v)
+	}
+}
+
+func TestObserverEvents(t *testing.T) {
+	var got []Event
+	var mu sync.Mutex
+	RegisterObserver(ObserverFunc(func(_ context.Context, ev Event) {
+		mu.Lock()
+		defer mu.Unlock()
+		got = append(got, ev)
+	}))
+
+	ctx := context.Background()
+	c := newFakeCache()
+	if _, err := GetOrLoad[int](ctx, c, "obs:key", time.Minute, func(context.Context) (int, error) { return 1, nil }); err != nil {
+		t.Fatal(err)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	found := false
+	for _, ev := range got {
+		if ev.Op == "load" && ev.Namespace == "obs" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("load event missing: %+v", got)
+	}
+}

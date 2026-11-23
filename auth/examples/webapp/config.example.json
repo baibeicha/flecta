@@ -1,0 +1,55 @@
+{
+  "flecta": {
+    "http": {
+      "addr": ":8080",
+      "pprof": false,
+      "pprof_prefix": "/debug/pprof",
+      "log_routes": true
+    },
+    "log": {
+      "level": "info"
+    },
+    "metrics": {
+      "path": "/metrics",
+      "enabled": true
+    },
+    "health": {
+      "live_path": "/healthz",
+      "ready_path": "/readyz"
+    },
+    "cors": {
+      "allowed_origins": ["http://localhost:3000"],
+      "allowed_methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      "allowed_headers": ["Content-Type", "Authorization"],
+      "allow_credentials": true,
+      "max_age": "5m"
+    },
+    "ratelimit": {
+      "rps": 5,
+      "burst": 10,
+      "key_by": "ip"
+    },
+    "auth": {
+      "mode": "stateless",
+      "alg": "HS256",
+      "secret": "change-me-in-production",
+      "issuer": "flecta-example",
+      "ttl": "15m",
+      "csrf": true,
+      "cookie": {
+        "enabled": true,
+        "name": "sid",
+        "refresh_name": "sid_refresh",
+        "secure": true,
+        "http_only": true,
+        "same_site": "lax"
+      },
+      "routes": {
+        "login": "/auth/login",
+        "logout": "/auth/logout",
+        "refresh": "/auth/refresh",
+        "me": "/auth/me"
+      }
+    }
+  }
+}

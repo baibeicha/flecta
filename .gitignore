@@ -1,0 +1,23 @@
+# Build artifacts
+*.exe
+*.test
+*.out
+cover
+coverage.*
+dist/
+bin/
+
+# Local research/audit artifacts (not part of the repository)
+.research/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store

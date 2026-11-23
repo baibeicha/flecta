@@ -1,0 +1,1964 @@
+{
+	"Golang errors": {
+		"-": [
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			},
+			{
+				"line": 0,
+				"column": 0,
+				"error": "This application uses version go1.26 of the source-processing packages but runs version go1.27 of 'go list'. It may fail to process source files that rely on newer language features. If so, rebuild the application using a newer version of Go."
+			}
+		],
+		"D:\\go\\flecta\\audit\\enable.go": [
+			{
+				"line": 8,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\auth\\apikey\\apikey.go": [
+			{
+				"line": 35,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\auth\\auth.go": [
+			{
+				"line": 12,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 14,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 315,
+				"column": 16,
+				"error": "sc.Resolve undefined (type *di.Scope has no field or method Resolve)"
+			},
+			{
+				"line": 330,
+				"column": 16,
+				"error": "sc.Resolve undefined (type *di.Scope has no field or method Resolve)"
+			}
+		],
+		"D:\\go\\flecta\\auth\\examples\\webapp\\main.go": [
+			{
+				"line": 14,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 16,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/lifecycle (reading D:\\Temp\\go-build\\51\\51ff96acea1c37da991709533183169525e99b804ad0424ff815784af4a7f93e-d: internal error in importing \"github.com/baibeicha/flecta/lifecycle\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\auth\\middleware.go": [
+			{
+				"line": 411,
+				"column": 17,
+				"error": "sc.Resolve undefined (type *di.Scope has no field or method Resolve)"
+			},
+			{
+				"line": 434,
+				"column": 18,
+				"error": "sc.Resolve undefined (type *di.Scope has no field or method Resolve)"
+			},
+			{
+				"line": 474,
+				"column": 16,
+				"error": "sc.Resolve undefined (type *di.Scope has no field or method Resolve)"
+			}
+		],
+		"D:\\go\\flecta\\auth\\oidc\\client\\client.go": [
+			{
+				"line": 51,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 53,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\auth\\oidc\\github\\github.go": [
+			{
+				"line": 29,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 31,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\auth\\oidc\\oidc.go": [
+			{
+				"line": 19,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 21,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\auth\\storeredis\\store.go": [
+			{
+				"line": 24,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/auth (reading D:\\Temp\\go-build\\fd\\fdeddf9939205c045ed3eb870ed0c4c58799cdaa6a5724b7aae34b723f0bd8a2-d: internal error in importing \"github.com/baibeicha/flecta/auth\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\auth\\verify.go": [
+			{
+				"line": 22,
+				"column": 15,
+				"error": "sc.Resolve undefined (type *di.Scope has no field or method Resolve)"
+			}
+		],
+		"D:\\go\\flecta\\broker\\events\\events.go": [
+			{
+				"line": 43,
+				"column": 15,
+				"error": "could not import github.com/baibeicha/flecta/events (reading D:\\Temp\\go-build\\74\\7480ba0e961c964efa3a52a9e34d4272652eb5dc0c14111a98b956cdffa7ff28-d: internal error in importing \"github.com/baibeicha/flecta/events\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\broker\\kafka\\kafka.go": [
+			{
+				"line": 88,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 90,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\broker\\nats\\nats.go": [
+			{
+				"line": 72,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\broker\\rabbitmq\\rabbitmq.go": [
+			{
+				"line": 87,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 89,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\cache\\cached\\cached.go": [
+			{
+				"line": 35,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\cache\\lock.go": [
+			{
+				"line": 5,
+				"column": 2,
+				"error": "could not import math/rand/v2 (reading D:\\Temp\\go-build\\85\\857bfff095602afa3c7cd451d83ed7e9bd6858308e7574ac43b1dff36c526132-d: internal error in importing \"math/rand/v2\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 119,
+				"column": 23,
+				"error": "undefined: rand"
+			}
+		],
+		"D:\\go\\flecta\\cache\\memory\\memory.go": [
+			{
+				"line": 24,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\cache\\redis\\redis.go": [
+			{
+				"line": 53,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 55,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\config\\consul\\consul.go": [
+			{
+				"line": 17,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\config\\consul\\enable.go": [
+			{
+				"line": 6,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\config\\props.go": [
+			{
+				"line": 38,
+				"column": 20,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 38,
+				"column": 42,
+				"error": "undefined: T"
+			},
+			{
+				"line": 39,
+				"column": 11,
+				"error": "undefined: T"
+			},
+			{
+				"line": 45,
+				"column": 23,
+				"error": "undefined: T"
+			},
+			{
+				"line": 52,
+				"column": 27,
+				"error": "undefined: T"
+			},
+			{
+				"line": 60,
+				"column": 29,
+				"error": "undefined: T"
+			},
+			{
+				"line": 68,
+				"column": 22,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 68,
+				"column": 47,
+				"error": "undefined: T"
+			},
+			{
+				"line": 68,
+				"column": 51,
+				"error": "undefined: T"
+			},
+			{
+				"line": 72,
+				"column": 15,
+				"error": "undefined: T"
+			},
+			{
+				"line": 76,
+				"column": 24,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 76,
+				"column": 45,
+				"error": "undefined: T"
+			},
+			{
+				"line": 77,
+				"column": 18,
+				"error": "undefined: T"
+			}
+		],
+		"D:\\go\\flecta\\config\\toml\\toml.go": [
+			{
+				"line": 9,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\config\\vault\\adapter.go": [
+			{
+				"line": 7,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\config\\vault\\enable.go": [
+			{
+				"line": 6,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\config\\yaml\\yaml.go": [
+			{
+				"line": 14,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\db\\db.go": [
+			{
+				"line": 19,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 20,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 377,
+				"column": 24,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 377,
+				"column": 70,
+				"error": "undefined: T"
+			},
+			{
+				"line": 377,
+				"column": 104,
+				"error": "undefined: T"
+			},
+			{
+				"line": 397,
+				"column": 12,
+				"error": "undefined: T"
+			},
+			{
+				"line": 417,
+				"column": 28,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 417,
+				"column": 74,
+				"error": "undefined: T"
+			},
+			{
+				"line": 417,
+				"column": 115,
+				"error": "undefined: T"
+			},
+			{
+				"line": 418,
+				"column": 25,
+				"error": "undefined: T"
+			},
+			{
+				"line": 419,
+				"column": 12,
+				"error": "undefined: T"
+			},
+			{
+				"line": 467,
+				"column": 23,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 467,
+				"column": 89,
+				"error": "undefined: T"
+			},
+			{
+				"line": 468,
+				"column": 41,
+				"error": "undefined: T"
+			},
+			{
+				"line": 472,
+				"column": 19,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 472,
+				"column": 78,
+				"error": "undefined: T"
+			},
+			{
+				"line": 473,
+				"column": 37,
+				"error": "undefined: T"
+			},
+			{
+				"line": 477,
+				"column": 22,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 477,
+				"column": 79,
+				"error": "undefined: T"
+			},
+			{
+				"line": 478,
+				"column": 11,
+				"error": "undefined: T"
+			},
+			{
+				"line": 479,
+				"column": 24,
+				"error": "undefined: T"
+			},
+			{
+				"line": 490,
+				"column": 27,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 490,
+				"column": 73,
+				"error": "undefined: T"
+			},
+			{
+				"line": 490,
+				"column": 105,
+				"error": "undefined: T"
+			},
+			{
+				"line": 491,
+				"column": 11,
+				"error": "undefined: T"
+			}
+		],
+		"D:\\go\\flecta\\db\\drivertest\\drivertest.go": [
+			{
+				"line": 18,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\db\\migrate\\apply.go": [
+			{
+				"line": 12,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\db\\migrate\\migrate.go": [
+			{
+				"line": 35,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\db\\mongo\\mongo.go": [
+			{
+				"line": 30,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 133,
+				"column": 24,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 133,
+				"column": 57,
+				"error": "undefined: T"
+			},
+			{
+				"line": 134,
+				"column": 21,
+				"error": "undefined: T"
+			}
+		],
+		"D:\\go\\flecta\\db\\mysql\\mysql.go": [
+			{
+				"line": 14,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\db\\postgres\\postgres.go": [
+			{
+				"line": 15,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\db\\qb\\builder.go": [
+			{
+				"line": 36,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\db\\qb\\repo\\repo.go": [
+			{
+				"line": 31,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\db\\sqlite\\examples\\todo\\main.go": [
+			{
+				"line": 13,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 14,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db/migrate (reading D:\\Temp\\go-build\\40\\4041ce93c4c452bb158ad6d4111e58eab92e9586010e62fcc54a3ec7e3077dbb-d: internal error in importing \"github.com/baibeicha/flecta/db/migrate\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\db\\sqlite\\sqlite.go": [
+			{
+				"line": 11,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\db\\tx.go": [
+			{
+				"line": 135,
+				"column": 24,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 135,
+				"column": 70,
+				"error": "undefined: T"
+			},
+			{
+				"line": 135,
+				"column": 104,
+				"error": "undefined: T"
+			},
+			{
+				"line": 153,
+				"column": 12,
+				"error": "undefined: T"
+			},
+			{
+				"line": 169,
+				"column": 28,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 169,
+				"column": 74,
+				"error": "undefined: T"
+			},
+			{
+				"line": 169,
+				"column": 115,
+				"error": "undefined: T"
+			},
+			{
+				"line": 170,
+				"column": 25,
+				"error": "undefined: T"
+			},
+			{
+				"line": 171,
+				"column": 12,
+				"error": "undefined: T"
+			},
+			{
+				"line": 209,
+				"column": 23,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 209,
+				"column": 89,
+				"error": "undefined: T"
+			},
+			{
+				"line": 210,
+				"column": 41,
+				"error": "undefined: T"
+			},
+			{
+				"line": 214,
+				"column": 19,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 214,
+				"column": 78,
+				"error": "undefined: T"
+			},
+			{
+				"line": 215,
+				"column": 37,
+				"error": "undefined: T"
+			},
+			{
+				"line": 219,
+				"column": 22,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 219,
+				"column": 79,
+				"error": "undefined: T"
+			},
+			{
+				"line": 220,
+				"column": 11,
+				"error": "undefined: T"
+			},
+			{
+				"line": 221,
+				"column": 24,
+				"error": "undefined: T"
+			},
+			{
+				"line": 232,
+				"column": 27,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 232,
+				"column": 73,
+				"error": "undefined: T"
+			},
+			{
+				"line": 232,
+				"column": 105,
+				"error": "undefined: T"
+			},
+			{
+				"line": 233,
+				"column": 11,
+				"error": "undefined: T"
+			}
+		],
+		"D:\\go\\flecta\\di\\build.go": [
+			{
+				"line": 325,
+				"column": 28,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 325,
+				"column": 39,
+				"error": "undefined: T"
+			},
+			{
+				"line": 326,
+				"column": 11,
+				"error": "undefined: T"
+			},
+			{
+				"line": 330,
+				"column": 50,
+				"error": "undefined: T"
+			},
+			{
+				"line": 337,
+				"column": 19,
+				"error": "undefined: T"
+			},
+			{
+				"line": 341,
+				"column": 31,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 341,
+				"column": 44,
+				"error": "undefined: T"
+			},
+			{
+				"line": 345,
+				"column": 23,
+				"error": "undefined: T"
+			},
+			{
+				"line": 347,
+				"column": 12,
+				"error": "undefined: T"
+			},
+			{
+				"line": 356,
+				"column": 24,
+				"error": "undefined: T"
+			}
+		],
+		"D:\\go\\flecta\\di\\scope.go": [
+			{
+				"line": 37,
+				"column": 24,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 37,
+				"column": 35,
+				"error": "undefined: T"
+			},
+			{
+				"line": 38,
+				"column": 11,
+				"error": "undefined: T"
+			},
+			{
+				"line": 39,
+				"column": 10,
+				"error": "undefined: T"
+			}
+		],
+		"D:\\go\\flecta\\discovery\\picker.go": [
+			{
+				"line": 4,
+				"column": 2,
+				"error": "could not import math/rand/v2 (reading D:\\Temp\\go-build\\85\\857bfff095602afa3c7cd451d83ed7e9bd6858308e7574ac43b1dff36c526132-d: internal error in importing \"math/rand/v2\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 45,
+				"column": 7,
+				"error": "undefined: rand"
+			},
+			{
+				"line": 50,
+				"column": 24,
+				"error": "undefined: rand"
+			},
+			{
+				"line": 50,
+				"column": 33,
+				"error": "undefined: rand"
+			},
+			{
+				"line": 50,
+				"column": 45,
+				"error": "undefined: rand"
+			},
+			{
+				"line": 50,
+				"column": 60,
+				"error": "undefined: rand"
+			}
+		],
+		"D:\\go\\flecta\\events\\events.go": [
+			{
+				"line": 190,
+				"column": 22,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 190,
+				"column": 54,
+				"error": "undefined: E"
+			},
+			{
+				"line": 191,
+				"column": 37,
+				"error": "undefined: E"
+			},
+			{
+				"line": 369,
+				"column": 24,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 369,
+				"column": 63,
+				"error": "undefined: E"
+			},
+			{
+				"line": 378,
+				"column": 29,
+				"error": "undefined: E"
+			},
+			{
+				"line": 385,
+				"column": 22,
+				"error": "undefined: E"
+			},
+			{
+				"line": 387,
+				"column": 84,
+				"error": "undefined: E"
+			}
+		],
+		"D:\\go\\flecta\\examples\\microservices\\demo.go": [
+			{
+				"line": 15,
+				"column": 15,
+				"error": "could not import github.com/baibeicha/flecta/broker/events (reading D:\\Temp\\go-build\\cc\\cc44fe7166f7c3209ffdca4f0cc2b19f2e430e71e9a364ac8a08351ddbf7a333-d: internal error in importing \"github.com/baibeicha/flecta/broker/events\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 16,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 17,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/events (reading D:\\Temp\\go-build\\74\\7480ba0e961c964efa3a52a9e34d4272652eb5dc0c14111a98b956cdffa7ff28-d: internal error in importing \"github.com/baibeicha/flecta/events\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 18,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/outbox (reading D:\\Temp\\go-build\\90\\90156a89c333631a72b9ff7e310f1206d8f74dde0b3a4ca8b8692837fbd1552d-d: internal error in importing \"github.com/baibeicha/flecta/outbox\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\examples\\microservices\\main.go": [
+			{
+				"line": 41,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 46,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/lifecycle (reading D:\\Temp\\go-build\\51\\51ff96acea1c37da991709533183169525e99b804ad0424ff815784af4a7f93e-d: internal error in importing \"github.com/baibeicha/flecta/lifecycle\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\examples\\scopes\\main.go": [
+			{
+				"line": 11,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\flags\\enable.go": [
+			{
+				"line": 6,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\flecta.go": [
+			{
+				"line": 26,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 27,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/di (reading D:\\Temp\\go-build\\85\\8545155a1223581943fccc0ff053d0399d641e9fd5cc82c5d0f75b9c30c17ddd-d: internal error in importing \"github.com/baibeicha/flecta/di\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 28,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/events (reading D:\\Temp\\go-build\\74\\7480ba0e961c964efa3a52a9e34d4272652eb5dc0c14111a98b956cdffa7ff28-d: internal error in importing \"github.com/baibeicha/flecta/events\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\grpc\\interceptors.go": [
+			{
+				"line": 16,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/di (reading D:\\Temp\\go-build\\85\\8545155a1223581943fccc0ff053d0399d641e9fd5cc82c5d0f75b9c30c17ddd-d: internal error in importing \"github.com/baibeicha/flecta/di\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\grpc\\server.go": [
+			{
+				"line": 12,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\httpc\\enable.go": [
+			{
+				"line": 6,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\inbox\\inbox.go": [
+			{
+				"line": 20,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\lifecycle\\lifecycle.go": [
+			{
+				"line": 16,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\otel\\observer.go": [
+			{
+				"line": 14,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\otel\\otel.go": [
+			{
+				"line": 164,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\outbox\\outbox.go": [
+			{
+				"line": 40,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\stream\\collector.go": [
+			{
+				"line": 29,
+				"column": 31,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 29,
+				"column": 57,
+				"error": "undefined: A"
+			},
+			{
+				"line": 29,
+				"column": 60,
+				"error": "undefined: R"
+			},
+			{
+				"line": 29,
+				"column": 64,
+				"error": "undefined: R"
+			},
+			{
+				"line": 38,
+				"column": 18,
+				"error": "undefined: A"
+			}
+		],
+		"D:\\go\\flecta\\stream\\stream.go": [
+			{
+				"line": 154,
+				"column": 23,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 154,
+				"column": 41,
+				"error": "undefined: U"
+			},
+			{
+				"line": 154,
+				"column": 51,
+				"error": "undefined: U"
+			},
+			{
+				"line": 158,
+				"column": 25,
+				"error": "undefined: U"
+			},
+			{
+				"line": 164,
+				"column": 16,
+				"error": "undefined: U"
+			},
+			{
+				"line": 168,
+				"column": 26,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 168,
+				"column": 45,
+				"error": "undefined: U"
+			},
+			{
+				"line": 168,
+				"column": 63,
+				"error": "undefined: U"
+			},
+			{
+				"line": 172,
+				"column": 25,
+				"error": "undefined: U"
+			},
+			{
+				"line": 182,
+				"column": 16,
+				"error": "undefined: U"
+			},
+			{
+				"line": 186,
+				"column": 27,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 186,
+				"column": 47,
+				"error": "undefined: U"
+			},
+			{
+				"line": 186,
+				"column": 57,
+				"error": "undefined: U"
+			},
+			{
+				"line": 190,
+				"column": 16,
+				"error": "undefined: U"
+			},
+			{
+				"line": 190,
+				"column": 40,
+				"error": "undefined: U"
+			},
+			{
+				"line": 203,
+				"column": 30,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 203,
+				"column": 57,
+				"error": "undefined: K"
+			},
+			{
+				"line": 208,
+				"column": 20,
+				"error": "undefined: K"
+			},
+			{
+				"line": 394,
+				"column": 26,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 394,
+				"column": 39,
+				"error": "undefined: U"
+			},
+			{
+				"line": 394,
+				"column": 49,
+				"error": "undefined: U"
+			},
+			{
+				"line": 394,
+				"column": 55,
+				"error": "undefined: U"
+			},
+			{
+				"line": 394,
+				"column": 58,
+				"error": "undefined: U"
+			},
+			{
+				"line": 404,
+				"column": 25,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 404,
+				"column": 59,
+				"error": "undefined: K"
+			},
+			{
+				"line": 404,
+				"column": 76,
+				"error": "undefined: V"
+			},
+			{
+				"line": 404,
+				"column": 83,
+				"error": "undefined: K"
+			},
+			{
+				"line": 404,
+				"column": 85,
+				"error": "undefined: V"
+			},
+			{
+				"line": 406,
+				"column": 16,
+				"error": "undefined: K"
+			},
+			{
+				"line": 406,
+				"column": 18,
+				"error": "undefined: V"
+			},
+			{
+				"line": 414,
+				"column": 27,
+				"error": "method must have no type parameters"
+			},
+			{
+				"line": 414,
+				"column": 54,
+				"error": "undefined: K"
+			},
+			{
+				"line": 414,
+				"column": 61,
+				"error": "undefined: K"
+			},
+			{
+				"line": 416,
+				"column": 16,
+				"error": "undefined: K"
+			}
+		],
+		"D:\\go\\flecta\\web\\bind.go": [
+			{
+				"line": 14,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\web\\context.go": [
+			{
+				"line": 10,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/di (reading D:\\Temp\\go-build\\85\\8545155a1223581943fccc0ff053d0399d641e9fd5cc82c5d0f75b9c30c17ddd-d: internal error in importing \"github.com/baibeicha/flecta/di\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\web\\cors\\cors.go": [
+			{
+				"line": 48,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\web\\enable.go": [
+			{
+				"line": 6,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\web\\health\\health.go": [
+			{
+				"line": 13,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\web\\metrics\\metrics.go": [
+			{
+				"line": 75,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 78,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/db (reading D:\\Temp\\go-build\\bc\\bce01476c8bec3dc340c6b3c52ac34c7fb24a38af20832da445f85b600a2ee1c-d: internal error in importing \"github.com/baibeicha/flecta/db\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\web\\openapi\\openapi.go": [
+			{
+				"line": 17,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/web (reading D:\\Temp\\go-build\\13\\134a3448285ec7cc86caa03cea124491b1a241b2e27f62491a284d79e0de8619-d: internal error in importing \"github.com/baibeicha/flecta/web\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\web\\ratelimit\\ratelimit.go": [
+			{
+				"line": 21,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\web\\ratelimit\\redis\\redis.go": [
+			{
+				"line": 64,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta (reading D:\\Temp\\go-build\\02\\02a32720a51fb3c6fcb135526a471d175e0f27c82be658a98755915c9678b6b9-d: internal error in importing \"github.com/baibeicha/flecta\" (function with type parameters cannot have a receiver); please report an issue)"
+			},
+			{
+				"line": 65,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/config (reading D:\\Temp\\go-build\\b2\\b2e07124e6ed068607864f81ae85ce58640a764bf838fb42e463f56f76c42c42-d: internal error in importing \"github.com/baibeicha/flecta/config\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\web\\sse\\broker.go": [
+			{
+				"line": 11,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/web (reading D:\\Temp\\go-build\\13\\134a3448285ec7cc86caa03cea124491b1a241b2e27f62491a284d79e0de8619-d: internal error in importing \"github.com/baibeicha/flecta/web\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		],
+		"D:\\go\\flecta\\web\\websocket\\hub.go": [
+			{
+				"line": 15,
+				"column": 2,
+				"error": "could not import github.com/baibeicha/flecta/web (reading D:\\Temp\\go-build\\13\\134a3448285ec7cc86caa03cea124491b1a241b2e27f62491a284d79e0de8619-d: internal error in importing \"github.com/baibeicha/flecta/web\" (function with type parameters cannot have a receiver); please report an issue)"
+			}
+		]
+	},
+	"Issues": [
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion uint64 -\u003e int",
+			"file": "D:\\go\\flecta\\broker\\memory.go",
+			"code": "130: \tif group == \"\" {\n131: \t\tgroup = \"anon-\" + itoa(int(m.seq.Add(1)))\n132: \t}\n",
+			"line": "131",
+			"column": "29",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int -\u003e uint32",
+			"file": "D:\\go\\flecta\\auth\\password\\password.go",
+			"code": "259: \t}\n260: \tgot := argon2.IDKey([]byte(password), salt, timeCost, memory, threads, uint32(len(want)))\n261: \treturn subtle.ConstantTimeCompare(got, want) == 1, nil\n",
+			"line": "260",
+			"column": "79",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "338",
+				"url": "https://cwe.mitre.org/data/definitions/338.html"
+			},
+			"rule_id": "G404",
+			"details": "Use of weak random number generator (math/rand or math/rand/v2 instead of crypto/rand)",
+			"file": "D:\\go\\flecta\\discovery\\picker.go",
+			"code": "49: func NewWeighted() Picker {\n50: \treturn \u0026Weighted{rng: rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))}\n51: }\n",
+			"line": "50",
+			"column": "45",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "338",
+				"url": "https://cwe.mitre.org/data/definitions/338.html"
+			},
+			"rule_id": "G404",
+			"details": "Use of weak random number generator (math/rand or math/rand/v2 instead of crypto/rand)",
+			"file": "D:\\go\\flecta\\discovery\\picker.go",
+			"code": "49: func NewWeighted() Picker {\n50: \treturn \u0026Weighted{rng: rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))}\n51: }\n",
+			"line": "50",
+			"column": "24",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "338",
+				"url": "https://cwe.mitre.org/data/definitions/338.html"
+			},
+			"rule_id": "G404",
+			"details": "Use of weak random number generator (math/rand or math/rand/v2 instead of crypto/rand)",
+			"file": "D:\\go\\flecta\\discovery\\picker.go",
+			"code": "49: func NewWeighted() Picker {\n50: \treturn \u0026Weighted{rng: rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))}\n51: }\n",
+			"line": "50",
+			"column": "60",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "338",
+				"url": "https://cwe.mitre.org/data/definitions/338.html"
+			},
+			"rule_id": "G404",
+			"details": "Use of weak random number generator (math/rand or math/rand/v2 instead of crypto/rand)",
+			"file": "D:\\go\\flecta\\cache\\lock.go",
+			"code": "118: func lockWait() time.Duration {\n119: \treturn lockWaitMin + rand.N(lockWaitMax-lockWaitMin)\n120: }\n",
+			"line": "119",
+			"column": "23",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "295",
+				"url": "https://cwe.mitre.org/data/definitions/295.html"
+			},
+			"rule_id": "G402",
+			"details": "TLS InsecureSkipVerify set to true.",
+			"file": "D:\\go\\flecta\\broker\\kafka\\kafka.go",
+			"code": "348: \tif t.InsecureSkipVerify {\n349: \t\tconf.InsecureSkipVerify = true\n350: \t}\n",
+			"line": "349",
+			"column": "29",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "LOW",
+			"cwe": {
+				"id": "295",
+				"url": "https://cwe.mitre.org/data/definitions/295.html"
+			},
+			"rule_id": "G402",
+			"details": "TLS InsecureSkipVerify may be set to true.",
+			"file": "D:\\go\\flecta\\web\\ratelimit\\redis\\tls.go",
+			"code": "106: \t\t// Явная опция tls.insecure_skip_verify: только для разработки.\n107: \t\tInsecureSkipVerify: t.InsecureSkipVerify,\n108: \t}\n",
+			"line": "107",
+			"column": "23",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "LOW",
+			"cwe": {
+				"id": "295",
+				"url": "https://cwe.mitre.org/data/definitions/295.html"
+			},
+			"rule_id": "G402",
+			"details": "TLS InsecureSkipVerify may be set to true.",
+			"file": "D:\\go\\flecta\\cache\\redis\\tls.go",
+			"code": "106: \t\t// Явная опция tls.insecure_skip_verify: только для разработки.\n107: \t\tInsecureSkipVerify: t.InsecureSkipVerify,\n108: \t}\n",
+			"line": "107",
+			"column": "23",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "LOW",
+			"cwe": {
+				"id": "295",
+				"url": "https://cwe.mitre.org/data/definitions/295.html"
+			},
+			"rule_id": "G402",
+			"details": "TLS InsecureSkipVerify may be set to true.",
+			"file": "D:\\go\\flecta\\auth\\storeredis\\transport.go",
+			"code": "63: \t\t// Явная опция tls.insecure_skip_verify: только для разработки.\n64: \t\tInsecureSkipVerify: t.InsecureSkipVerify,\n65: \t}\n",
+			"line": "64",
+			"column": "23",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "LOW",
+			"cwe": {
+				"id": "798",
+				"url": "https://cwe.mitre.org/data/definitions/798.html"
+			},
+			"rule_id": "G101",
+			"details": "Potential hardcoded credentials",
+			"file": "D:\\go\\flecta\\auth\\oidc\\github\\github.go",
+			"code": "40: \tdefaultAuthURL     = \"https://github.com/login/oauth/authorize\"\n41: \tdefaultTokenURL    = \"https://github.com/login/oauth/access_token\"\n42: \tdefaultAPIBase     = \"https://api.github.com\"\n",
+			"line": "41",
+			"column": "2",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "LOW",
+			"cwe": {
+				"id": "798",
+				"url": "https://cwe.mitre.org/data/definitions/798.html"
+			},
+			"rule_id": "G101",
+			"details": "Potential hardcoded credentials",
+			"file": "D:\\go\\flecta\\auth\\oidc\\client\\exchange.go",
+			"code": "17: \t// defaultSubjectTokenType — subject_token_type по умолчанию: access_token.\n18: \tdefaultSubjectTokenType = \"urn:ietf:params:oauth:token-type:access_token\"\n19: )\n",
+			"line": "18",
+			"column": "2",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "LOW",
+			"cwe": {
+				"id": "798",
+				"url": "https://cwe.mitre.org/data/definitions/798.html"
+			},
+			"rule_id": "G101",
+			"details": "Potential hardcoded credentials",
+			"file": "D:\\go\\flecta\\auth\\oidc\\client\\exchange.go",
+			"code": "14: \t// tokenExchangeGrantType — grant_type token exchange (RFC 8693 §2.1).\n15: \ttokenExchangeGrantType = \"urn:ietf:params:oauth:grant-type:token-exchange\"\n16: \n",
+			"line": "15",
+			"column": "2",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G125",
+			"details": "Potential path traversal via unescaped url.JoinPath element",
+			"file": "D:\\go\\flecta\\httpc\\client.go",
+			"code": "272: \n273: \tjoined, err := url.JoinPath(c.base.String(), ref.EscapedPath())\n274: \tif err != nil {\n",
+			"line": "273",
+			"column": "17",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\go\\flecta\\web\\ratelimit\\redis\\tls.go",
+			"code": "128: func loadCertPool(path string) (*x509.CertPool, error) {\n129: \tdata, err := os.ReadFile(path)\n130: \tif err != nil {\n",
+			"line": "129",
+			"column": "15",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\go\\flecta\\log\\rotate.go",
+			"code": "142: \t// os.Create дал бы 0666\u0026umask (обычно 0644): бэкап лога обязан быть 0600.\n143: \tout, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, logFileMode)\n144: \tif err != nil {\n",
+			"line": "143",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\go\\flecta\\internal\\cli\\gen_migration.go",
+			"code": "194: func writeExclusive(path, body string) error {\n195: \tf, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)\n196: \tif err != nil {\n",
+			"line": "195",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\go\\flecta\\internal\\cli\\gen_client.go",
+			"code": "143: func readOpenAPIDoc(path string) (map[string]any, error) {\n144: \tdata, err := os.ReadFile(path)\n145: \tif err != nil {\n",
+			"line": "144",
+			"column": "15",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\go\\flecta\\grpc\\tls.go",
+			"code": "111: func loadCertPool(path string) (*x509.CertPool, error) {\n112: \tdata, err := os.ReadFile(path)\n113: \tif err != nil {\n",
+			"line": "112",
+			"column": "15",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\go\\flecta\\config\\loader.go",
+			"code": "411: func (l *Loader) loadFile(tree map[string]any, path string) error {\n412: \tdata, err := os.ReadFile(path)\n413: \tif err != nil {\n",
+			"line": "412",
+			"column": "15",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\go\\flecta\\cache\\redis\\tls.go",
+			"code": "128: func loadCertPool(path string) (*x509.CertPool, error) {\n129: \tdata, err := os.ReadFile(path)\n130: \tif err != nil {\n",
+			"line": "129",
+			"column": "15",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\go\\flecta\\broker\\kafka\\kafka.go",
+			"code": "402: func loadCertPool(path string) (*x509.CertPool, error) {\n403: \tdata, err := os.ReadFile(path)\n404: \tif err != nil {\n",
+			"line": "403",
+			"column": "15",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\go\\flecta\\auth\\storeredis\\transport.go",
+			"code": "106: func loadCertPool(path string) (*x509.CertPool, error) {\n107: \tdata, err := os.ReadFile(path)\n108: \tif err != nil {\n",
+			"line": "107",
+			"column": "15",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\go\\flecta\\auth\\store.go",
+			"code": "297: \tif file != \"\" {\n298: \t\treturn os.ReadFile(file)\n299: \t}\n",
+			"line": "298",
+			"column": "10",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "276",
+				"url": "https://cwe.mitre.org/data/definitions/276.html"
+			},
+			"rule_id": "G302",
+			"details": "Expect file permissions to be 0600 or less",
+			"file": "D:\\go\\flecta\\internal\\cli\\gen_migration.go",
+			"code": "194: func writeExclusive(path, body string) error {\n195: \tf, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)\n196: \tif err != nil {\n",
+			"line": "195",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "276",
+				"url": "https://cwe.mitre.org/data/definitions/276.html"
+			},
+			"rule_id": "G301",
+			"details": "Expect directory permissions to be 0750 or less",
+			"file": "D:\\go\\flecta\\internal\\cli\\new.go",
+			"code": "158: \n159: \tif err := os.MkdirAll(target, 0o755); err != nil {\n160: \t\treturn fmt.Errorf(\"create %s: %w\", target, err)\n",
+			"line": "159",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "276",
+				"url": "https://cwe.mitre.org/data/definitions/276.html"
+			},
+			"rule_id": "G301",
+			"details": "Expect directory permissions to be 0750 or less",
+			"file": "D:\\go\\flecta\\internal\\cli\\gen_module.go",
+			"code": "99: \t}\n100: \tif err := os.MkdirAll(target, 0o755); err != nil {\n101: \t\treturn fmt.Errorf(\"create %s: %w\", target, err)\n",
+			"line": "100",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "276",
+				"url": "https://cwe.mitre.org/data/definitions/276.html"
+			},
+			"rule_id": "G301",
+			"details": "Expect directory permissions to be 0750 or less",
+			"file": "D:\\go\\flecta\\internal\\cli\\gen_migration.go",
+			"code": "96: \n97: \tif err := os.MkdirAll(dir, 0o755); err != nil {\n98: \t\treturn fmt.Errorf(\"create %s: %w\", dir, err)\n",
+			"line": "97",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "276",
+				"url": "https://cwe.mitre.org/data/definitions/276.html"
+			},
+			"rule_id": "G301",
+			"details": "Expect directory permissions to be 0750 or less",
+			"file": "D:\\go\\flecta\\internal\\cli\\gen_client.go",
+			"code": "117: \t}\n118: \tif err := os.MkdirAll(out, 0o755); err != nil {\n119: \t\treturn fmt.Errorf(\"create %s: %w\", out, err)\n",
+			"line": "118",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "276",
+				"url": "https://cwe.mitre.org/data/definitions/276.html"
+			},
+			"rule_id": "G306",
+			"details": "Expect WriteFile permissions to be 0600 or less",
+			"file": "D:\\go\\flecta\\internal\\cli\\gen_client.go",
+			"code": "120: \t}\n121: \tif err := os.WriteFile(path, src, 0o644); err != nil {\n122: \t\treturn fmt.Errorf(\"write %s: %w\", path, err)\n",
+			"line": "121",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		}
+	],
+	"Stats": {
+		"files": 195,
+		"lines": 48188,
+		"nosec": 2,
+		"found": 30
+	},
+	"GosecVersion": "dev"
+}

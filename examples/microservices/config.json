@@ -1,0 +1,48 @@
+{
+  "flecta": {
+    "log": {
+      "level": "info",
+      "format": "text"
+    },
+    "http": {
+      "addr": "127.0.0.1:8080",
+      "log_routes": true,
+      "shutdown_timeout": "5s"
+    },
+    "grpc": {
+      "addr": "127.0.0.1:9090",
+      "insecure": true,
+      "health": true,
+      "reflection": true,
+      "clients": {
+        "default": {
+          "addr": "127.0.0.1:9090",
+          "insecure": true,
+          "allow_plaintext": true,
+          "timeout": "5s"
+        }
+      }
+    },
+    "db": {
+      "driver": "sqlite",
+      "dsn": "file:demo.db",
+      "max_open": 1,
+      "max_idle": 1
+    },
+    "otel": {
+      "endpoint": "",
+      "service_name": "microservices",
+      "service_version": "0.1.0"
+    },
+    "metrics": {
+      "path": "/metrics",
+      "enabled": true
+    },
+    "demo": {
+      "outbox_table": "orders_outbox",
+      "outbox_batch": 100,
+      "outbox_interval": "500ms",
+      "workers": 2
+    }
+  }
+}
