@@ -980,3 +980,27 @@ func TestEnableRegistersComponent(t *testing.T) {
 	}
 	t.Logf("expected failure: %v", err)
 }
+
+func TestMiddlewareFailClosed(t *testing.T) {
+	f := newFakeClient()
+	f.err = errors.New("connection refused")
+	l := mustLimiter(t, f, &rlredis.Section{RPS: 1, Burst: 1, FailClosed: true}, nil)
+
+	var nextCalls int
+	next := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		nextCalls++
+		w.WriteHeader(http.StatusOK)
+	})
+	rec := httptest.NewRecorder()
+	l.Middleware()(next).ServeHTTP(rec, newRequest("192.0.2.78:1234", "/", nil))
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503 (fail-closed)", rec.Code)
+	}
+	if nextCalls != 0 {
+		t.Fatalf("next calls = %d, want 0", nextCalls)
+	}
+	if h := rec.Header().Get("Retry-After"); h != "1" {
+		t.Fatalf("Retry-After = %q, want 1", h)
+	}
+}

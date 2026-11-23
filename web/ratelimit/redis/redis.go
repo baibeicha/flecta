@@ -158,6 +158,10 @@ type Section struct {
 	Burst     int           `json:"burst" default:"20"`
 	KeyBy     string        `json:"key_by" default:"ip"` // ip|subject
 	SkipPaths []string      `json:"skip_paths"`
+	// FailClosed меняет поведение при ошибке Redis: вместо fail-open
+	// middleware отвечает 503. По умолчанию false (fail-open) — осознанный
+	// выбор в пользу доступности; для security-критичных лимитов включите.
+	FailClosed bool `json:"fail_closed" default:"false"`
 	// TLS — параметры TLS-подключения к Redis (см. TLSSection). nil означает
 	// plaintext, допустимый только для loopback либо при явном allow_insecure.
 	TLS *TLSSection `json:"tls"`
@@ -168,14 +172,15 @@ type Section struct {
 // После создания Limiter неизменяем и безопасен для конкурентного
 // использования.
 type Limiter struct {
-	client redis.Scripter
-	prefix string
-	rps    float64
-	burst  int
-	keyBy  string
-	skip   map[string]struct{}
-	ttl    time.Duration
-	now    func() time.Time
+	client     redis.Scripter
+	prefix     string
+	rps        float64
+	burst      int
+	keyBy      string
+	skip       map[string]struct{}
+	ttl        time.Duration
+	now        func() time.Time
+	failClosed bool
 }
 
 // MiddlewareProvider гарантирует, что сервер поставит middleware лимитера в
@@ -236,14 +241,15 @@ func NewWithClock(client redis.UniversalClient, cfg *Section, now func() time.Ti
 	}
 
 	return &Limiter{
-		client: client,
-		prefix: section.Prefix,
-		rps:    section.RPS,
-		burst:  section.Burst,
-		keyBy:  section.KeyBy,
-		skip:   skip,
-		ttl:    bucketTTL(section.RPS, section.Burst),
-		now:    now,
+		client:     client,
+		prefix:     section.Prefix,
+		rps:        section.RPS,
+		burst:      section.Burst,
+		keyBy:      section.KeyBy,
+		skip:       skip,
+		ttl:        bucketTTL(section.RPS, section.Burst),
+		now:        now,
+		failClosed: section.FailClosed,
 	}, nil
 }
 
@@ -272,9 +278,13 @@ func (l *Limiter) Middleware() web.Middleware {
 
 			allowed, retryAfter, err := l.Allow(r.Context(), l.requestKey(r))
 			if err != nil {
+				if l.failClosed {
+					// Fail-closed: недоступность Redis — 503, а не пропуск.
+					w.Header().Set("Retry-After", "1")
+					web.WriteError(w, r, web.StatusError(http.StatusServiceUnavailable, "rate limiter unavailable"))
+					return
+				}
 				// fail-open: ошибка Redis не должна ломать обслуживание.
-				// Allow вернул ошибку, поэтому вызывающий код может
-				// обработать её сам, если ему нужен fail-closed.
 				next.ServeHTTP(w, r)
 				return
 			}
