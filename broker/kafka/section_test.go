@@ -20,20 +20,21 @@ import (
 const noBroker = "127.0.0.1:19092"
 
 func TestSectionDefaults(t *testing.T) {
-	b, err := New(&Section{Brokers: []string{noBroker}})
+	b, err := New(&Section{AllowPlaintext: true, Brokers: []string{noBroker}})
 	if err != nil {
 		t.Fatalf("new: %v", err)
 	}
 	defer func() { _ = b.Close(context.Background()) }()
 
 	want := Section{
-		Brokers:     []string{noBroker},
-		ClientID:    DefaultClientID,
-		Group:       DefaultGroup,
-		DLQSuffix:   DefaultDLQSuffix,
-		RetrySuffix: DefaultRetrySuffix,
-		Retries:     DefaultRetries,
-		RetryDelay:  DefaultRetryDelay,
+		Brokers:        []string{noBroker},
+		ClientID:       DefaultClientID,
+		Group:          DefaultGroup,
+		DLQSuffix:      DefaultDLQSuffix,
+		RetrySuffix:    DefaultRetrySuffix,
+		Retries:        DefaultRetries,
+		RetryDelay:     DefaultRetryDelay,
+		AllowPlaintext: true,
 	}
 	if !reflect.DeepEqual(b.cfg, want) {
 		t.Fatalf("cfg = %+v, want %+v", b.cfg, want)
@@ -42,13 +43,14 @@ func TestSectionDefaults(t *testing.T) {
 
 func TestSectionKeepsExplicitValues(t *testing.T) {
 	cfg := &Section{
-		Brokers:     []string{"a:9092", "b:9092"},
-		ClientID:    "client",
-		Group:       "group",
-		DLQSuffix:   "-dead",
-		RetrySuffix: "-again",
-		Retries:     7,
-		RetryDelay:  3 * time.Second,
+		Brokers:        []string{"a:9092", "b:9092"},
+		ClientID:       "client",
+		Group:          "group",
+		DLQSuffix:      "-dead",
+		RetrySuffix:    "-again",
+		Retries:        7,
+		RetryDelay:     3 * time.Second,
+		AllowPlaintext: true,
 	}
 	b, err := New(cfg)
 	if err != nil {
@@ -72,13 +74,13 @@ func TestNewErrors(t *testing.T) {
 	if _, err := New(&Section{}); err == nil {
 		t.Fatal("пустой список брокеров прошёл без ошибки")
 	}
-	if _, err := New(&Section{Brokers: []string{noBroker, ""}}); err == nil {
+	if _, err := New(&Section{AllowPlaintext: true, Brokers: []string{noBroker, ""}}); err == nil {
 		t.Fatal("пустой адрес брокера прошёл без ошибки")
 	}
 }
 
 func TestNewOptions(t *testing.T) {
-	b, err := New(&Section{Brokers: []string{noBroker}},
+	b, err := New(&Section{AllowPlaintext: true, Brokers: []string{noBroker}},
 		WithTLS(&tls.Config{MinVersion: tls.VersionTLS13}),
 		nil,
 		WithSASL("user", "pass"),
@@ -97,7 +99,7 @@ func TestNewOptions(t *testing.T) {
 // TestPublishValidation проверяет, что партия с пустым топиком отклоняется
 // целиком до обращения к кластеру.
 func TestPublishValidation(t *testing.T) {
-	b, err := New(&Section{Brokers: []string{noBroker}})
+	b, err := New(&Section{AllowPlaintext: true, Brokers: []string{noBroker}})
 	if err != nil {
 		t.Fatalf("new: %v", err)
 	}
@@ -345,7 +347,7 @@ func TestEnableIdempotent(t *testing.T) {
 	Enable() // повторная регистрация дала бы дубликат при Build
 
 	path := filepath.Join(t.TempDir(), "config.json")
-	cfg := `{"flecta":{"kafka":{"brokers":["` + noBroker + `"]}}}`
+	cfg := `{"flecta":{"kafka":{"brokers":["` + noBroker + `"],"allow_plaintext":true}}}`
 	if err := os.WriteFile(path, []byte(cfg), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}

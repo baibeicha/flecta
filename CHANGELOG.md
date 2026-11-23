@@ -40,7 +40,8 @@ classified explicitly).
   `dpop.UseReplayStore(...)` is required unless
   `allow_in_memory_replay: true` is set; otherwise startup fails closed.
 - `httpc`: absolute URLs/allowlist, SSRF protection by default.
-- `broker/kafka`: plaintext requires explicit `allow_plaintext`.
+- `broker/kafka`: plaintext requires explicit `allow_plaintext: true`; without
+  TLS and without this flag the broker refuses to start (C-01).
 - `grpc`: plaintext/anonymous servers require explicit opt-in.
 
 ### Fixed
@@ -63,6 +64,9 @@ Pre-1.0.
   `allow_in_memory_replay: true` for a single instance. Redis users should also
   pass `storeredis.NewRevoker(client)` to `auth.WithRevoker` so logout/refresh
   rotation is visible across replicas (a startup warning is logged otherwise).
+- **broker/kafka (behavior change, WP3):** plaintext is no longer implicit. Set
+  `tls` (preferred) or `allow_plaintext: true` explicitly; `New`/`Enable` fail
+  otherwise.
 
 ## [0.0.0] - 2026-11-23
 

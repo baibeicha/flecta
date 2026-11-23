@@ -203,7 +203,7 @@ func TestSASLValidation(t *testing.T) {
 			if _, err := (Section{SASL: tc.sasl}).saslMechanism(); err == nil {
 				t.Fatal("expected validation error")
 			}
-			if _, err := New(&Section{Brokers: []string{noBroker}, SASL: tc.sasl}); err == nil {
+			if _, err := New(&Section{AllowPlaintext: true, Brokers: []string{noBroker}, SASL: tc.sasl}); err == nil {
 				t.Fatal("New must reject invalid SASL section")
 			}
 		})
@@ -236,7 +236,7 @@ func TestConfigApplied(t *testing.T) {
 		t.Fatalf("dialOpts = %d, want 2", len(b.dialOpts))
 	}
 
-	plain := Section{Brokers: []string{noBroker}}
+	plain := Section{AllowPlaintext: true, Brokers: []string{noBroker}}
 	if opts, err := plain.dialOptions(); err != nil || len(opts) != 0 {
 		t.Fatalf("plaintext dialOptions = %d, err = %v", len(opts), err)
 	}
@@ -301,4 +301,17 @@ func TestConfigTLSAndSASL(t *testing.T) {
 	if len(kb.dialOpts) != 2 {
 		t.Fatalf("dialOpts = %d, want 2 (TLS+SASL)", len(kb.dialOpts))
 	}
+}
+
+// TestPlaintextRequiresExplicitAllow: без TLS Kafka не стартует, пока явно не
+// разрешён plaintext (C-01/WP3).
+func TestPlaintextRequiresExplicitAllow(t *testing.T) {
+	if _, err := New(&Section{Brokers: []string{noBroker}}); err == nil || !strings.Contains(err.Error(), "allow_plaintext") {
+		t.Fatalf("plaintext without opt-in: %v", err)
+	}
+	b, err := New(&Section{Brokers: []string{noBroker}, AllowPlaintext: true})
+	if err != nil {
+		t.Fatalf("explicit allow_plaintext: %v", err)
+	}
+	_ = b.Close(context.Background())
 }

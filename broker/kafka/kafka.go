@@ -2,7 +2,7 @@
 //
 // Драйвер реализует broker.Broker поверх kgo.Client:
 //
-//	kb, err := kafka.New(&kafka.Section{Brokers: []string{"localhost:9092"}})
+//	kb, err := kafka.New(&kafka.Section{Brokers: []string{"localhost:9092"}, AllowPlaintext: true})
 //	if err != nil {
 //		return err
 //	}
@@ -139,6 +139,9 @@ type Section struct {
 	// TLS — параметры TLS-подключения к брокерам (см. TLSSection). nil или
 	// неактивная секция означают plaintext.
 	TLS *TLSSection `json:"tls"`
+	// AllowPlaintext разрешает plaintext-соединение без TLS. По умолчанию
+	// false: отсутствие TLS — ошибка старта, а не молчаливый plaintext.
+	AllowPlaintext bool `json:"allow_plaintext"`
 	// SASL — параметры аутентификации брокеров (см. SASLSection). nil —
 	// без SASL.
 	SASL *SASLSection `json:"sasl"`
@@ -235,6 +238,9 @@ func (s Section) validate() error {
 		if addr == "" {
 			return fmt.Errorf("kafka: brokers[%d] is empty", i)
 		}
+	}
+	if !s.TLS.active() && !s.AllowPlaintext {
+		return errors.New("kafka: tls is not configured: set tls or allow_plaintext: true")
 	}
 	return nil
 }

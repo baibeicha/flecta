@@ -51,7 +51,7 @@ func testBrokers(t *testing.T) (addrs []string, ensureTopic func(topic string)) 
 // newTestBroker создаёт брокера и закрывает его по завершении теста.
 func newTestBroker(t *testing.T, addrs []string) *Broker {
 	t.Helper()
-	b, err := New(&Section{Brokers: addrs, ClientID: "flecta-test", Group: "flecta-test"})
+	b, err := New(&Section{AllowPlaintext: true, Brokers: addrs, ClientID: "flecta-test", Group: "flecta-test"})
 	if err != nil {
 		t.Fatalf("new: %v", err)
 	}
@@ -370,7 +370,7 @@ func TestWorkersHandleConcurrently(t *testing.T) {
 // него.
 func TestCloseIdempotent(t *testing.T) {
 	addrs, _ := testBrokers(t)
-	b, err := New(&Section{Brokers: addrs})
+	b, err := New(&Section{AllowPlaintext: true, Brokers: addrs})
 	if err != nil {
 		t.Fatalf("new: %v", err)
 	}
