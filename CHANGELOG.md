@@ -58,6 +58,9 @@ classified explicitly).
 
 ### Fixed
 
+- Dependencies: `golang.org/x/crypto` 0.56.0, `github.com/go-jose/go-jose/v4`
+  4.1.6 and `golang.org/x/net` 0.62.0 (CVE-2026-56854/56855/78661/78662 and
+  go-jose CVE-2026-116587); `govulncheck` and Trivy HIGH findings are clean.
 - Stray build artifacts (`webapp.exe`, `cover`) removed from the repository root.
 - Missing `go.sum` for `config/yaml` and `config/toml` (off-workspace builds).
 
