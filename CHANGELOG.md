@@ -29,7 +29,10 @@ classified explicitly).
 
 - Hardening (WP1–WP12): see `SECURITY_AUDIT.md` and `HARDENING-REPORT.md`.
 - `web.Server` default `max_header_bytes` reduced; CSP/HSTS/reporting hardened.
-- `auth`: cookie mode fail-closed with CSRF and Origin/Referer checks.
+- `auth`: cookie mode fail-closed with CSRF and Origin/Referer checks: enabling
+  `cookie.enabled` without `csrf` is now a startup error unless
+  `allow_cookie_without_csrf: true` is set explicitly. Unsafe cookie requests
+  must also pass an Origin/Referer check (same host or `trusted_origins`).
 - `httpc`: absolute URLs/allowlist, SSRF protection by default.
 - `broker/kafka`: plaintext requires explicit `allow_plaintext`.
 - `grpc`: plaintext/anonymous servers require explicit opt-in.
@@ -41,9 +44,13 @@ classified explicitly).
 
 ### Breaking changes
 
-Pre-1.0. Each breaking change is documented here with a migration note when the
-corresponding work package lands (WP1, WP3, WP4, WP7). Until then this section
-is intentionally empty.
+Pre-1.0.
+
+- **auth (behavior change, WP1):** `cookie.enabled=true` with `csrf=false` now
+  fails at startup instead of logging a warning. Migration: set `csrf: true`
+  (recommended) or, only for trusted non-browser clients, set
+  `allow_cookie_without_csrf: true`. If TLS terminates at a proxy, add the
+  public origin to `trusted_origins` so the Origin/Referer check accepts it.
 
 ## [0.0.0] - 2026-11-23
 

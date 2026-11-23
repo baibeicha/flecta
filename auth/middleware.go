@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -66,8 +67,8 @@ func newHandler(cfg *Section, signer *jwt.Signer, store Store, log *slog.Logger)
 	if cfg.Cookie != nil && cfg.Cookie.Enabled && cfg.Cookie.Domain != "" {
 		log.Warn("auth: cookie domain is set; host-only cookie (empty domain) and __Host- prefix are safer", "domain", cfg.Cookie.Domain)
 	}
-	if cfg.csrfWarning {
-		log.Warn("auth: cookie.enabled=true without csrf=true: cookie authentication is open to CSRF; enable csrf or use Bearer tokens")
+	if cfg.Cookie != nil && cfg.Cookie.Enabled && !cfg.CSRF && cfg.AllowCookieWithoutCSRF {
+		log.Warn("auth: cookie.enabled=true with allow_cookie_without_csrf=true: CSRF protection is disabled; use only for trusted non-browser clients")
 	}
 	return h, nil
 }
@@ -108,10 +109,8 @@ func validateCookieConfig(cfg *Section) error {
 		return nil
 	}
 	c := cfg.Cookie
-	if c.Enabled && !cfg.CSRF {
-		// Не ошибка (cookie может использоваться на доверенном origin), но
-		// это опасная конфигурация: предупреждаем на старте.
-		cfg.csrfWarning = true
+	if c.Enabled && !cfg.CSRF && !cfg.AllowCookieWithoutCSRF {
+		return errors.New("auth: cookie.enabled=true requires csrf=true (or explicit allow_cookie_without_csrf=true): cookie authentication without CSRF protection is unsafe")
 	}
 	if strings.EqualFold(strings.TrimSpace(c.SameSite), "none") && !c.Secure {
 		return errors.New("auth: cookie.same_site=none requires cookie.secure=true")
@@ -380,6 +379,9 @@ func (h *handler) checkCSRF(r *http.Request) error {
 	if h.cookieToken(r) == "" && h.refreshCookieValue(r) == "" {
 		return nil
 	}
+	if err := h.checkRequestOrigin(r); err != nil {
+		return err
+	}
 	want := ""
 	if c, err := r.Cookie(h.csrfCookieName()); err == nil {
 		want = c.Value
@@ -389,6 +391,41 @@ func (h *handler) checkCSRF(r *http.Request) error {
 		return web.Forbidden("invalid csrf token")
 	}
 	return nil
+}
+
+// checkRequestOrigin — второй слой CSRF-защиты: для небезопасных
+// cookie-запросов Origin (или Referer, если Origin отсутствует) обязан
+// совпадать с текущим хостом либо с одним из TrustedOrigins. Отсутствие
+// обоих заголовков допускается для не-браузерных клиентов: их защищает
+// double-submit токен. Значение "null" и невалидный URL отклоняются.
+func (h *handler) checkRequestOrigin(r *http.Request) error {
+	raw := r.Header.Get("Origin")
+	if raw == "" {
+		raw = r.Header.Get("Referer")
+	}
+	if raw == "" {
+		return nil
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return web.Forbidden("invalid request origin")
+	}
+	if strings.EqualFold(u.Host, r.Host) {
+		return nil
+	}
+	origin := strings.ToLower(u.Scheme + "://" + u.Host)
+	for _, allowed := range h.cfg.TrustedOrigins {
+		allowed = strings.ToLower(strings.TrimRight(strings.TrimSpace(allowed), "/"))
+		if allowed == "" {
+			continue
+		}
+		if a, err := url.Parse(allowed); err == nil && a.Scheme != "" && a.Host != "" {
+			if strings.EqualFold(a.Scheme+"://"+a.Host, origin) {
+				return nil
+			}
+		}
+	}
+	return web.Forbidden("cross-origin request rejected")
 }
 
 // Middleware проверяет токен, заполняет scoped Authorization и правила.

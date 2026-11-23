@@ -217,7 +217,7 @@ func configFor(f *fakeGitHub) string {
 	return fmt.Sprintf(`{"flecta":{
 		"http":{"addr":"127.0.0.1:0"},
 		"log":{"level":"error"},
-		"auth":{"mode":"stateful","alg":"HS256","secret":%q,"cookie":{"name":"sid","secure":false,"enabled":true}},
+		"auth":{"mode":"stateful","alg":"HS256","secret":%q,"cookie":{"name":"sid","secure":false,"enabled":true},"allow_cookie_without_csrf":true},
 		"github":{
 			"client_id":"client-id",
 			"client_secret":"client-secret",

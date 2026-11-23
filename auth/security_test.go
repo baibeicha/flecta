@@ -979,6 +979,7 @@ func TestStatefulLogoutDeletesAllSubjectSessions(t *testing.T) {
 	cfg := statelessCfg()
 	cfg.Mode = "stateful"
 	cfg.Cookie = &CookieSection{Name: "sid", RefreshName: "sid_refresh", Path: "/", Secure: true, HTTPOnly: true, SameSite: "lax", Enabled: true}
+	cfg.AllowCookieWithoutCSRF = true
 	store := NewMemoryStore()
 	h := newStack(t, cfg, WithAuthenticator(authenticator), WithStore(store))
 
@@ -1121,6 +1122,7 @@ func TestStartupWarnings(t *testing.T) {
 		useOptions(t)
 		cfg := statelessCfg()
 		cfg.Cookie = &CookieSection{Name: "sid", Path: "/", Secure: true, HTTPOnly: true, SameSite: "lax", Domain: "example.com", Enabled: true}
+		cfg.AllowCookieWithoutCSRF = true
 		if _, _ = handlerForTest(t, cfg, log); !strings.Contains(buf.String(), "cookie domain is set") {
 			t.Fatalf("missing cookie domain warning: %q", buf.String())
 		}
@@ -1268,6 +1270,7 @@ func TestCookieConfigValidation(t *testing.T) {
 	newCfg := func(c *CookieSection) *Section {
 		cfg := statelessCfg()
 		cfg.Cookie = c
+		cfg.AllowCookieWithoutCSRF = true
 		return cfg
 	}
 
@@ -1314,6 +1317,7 @@ func TestLoginReplacesSessionCookie(t *testing.T) {
 	cfg := statelessCfg()
 	cfg.Mode = "stateful"
 	cfg.Cookie = &CookieSection{Name: "sid", RefreshName: "sid_refresh", Path: "/", Secure: true, HTTPOnly: true, SameSite: "lax", Enabled: true}
+	cfg.AllowCookieWithoutCSRF = true
 	h := newStack(t, cfg, WithAuthenticator(authenticator))
 
 	first := call(h, http.MethodPost, "/auth/login", `{"username":"alice","password":"wonder"}`, nil)
@@ -1346,6 +1350,7 @@ func TestAbsoluteTTLStateful(t *testing.T) {
 	cfg.Mode = "stateful"
 	cfg.AbsoluteTTL = time.Hour
 	cfg.Cookie = &CookieSection{Name: "sid", RefreshName: "sid_refresh", Path: "/", Secure: true, HTTPOnly: true, SameSite: "lax", Enabled: true}
+	cfg.AllowCookieWithoutCSRF = true
 	store := NewMemoryStore()
 	h := newStack(t, cfg, WithAuthenticator(authenticator), WithStore(store))
 	ctx := context.Background()
@@ -1444,6 +1449,7 @@ func TestRefreshKeepsSessionStart(t *testing.T) {
 	cfg.Mode = "stateful"
 	cfg.AbsoluteTTL = time.Hour
 	cfg.Cookie = &CookieSection{Name: "sid", RefreshName: "sid_refresh", Path: "/", Secure: true, HTTPOnly: true, SameSite: "lax", Enabled: true}
+	cfg.AllowCookieWithoutCSRF = true
 	store := NewMemoryStore()
 	h := newStack(t, cfg, WithAuthenticator(authenticator), WithStore(store))
 	ctx := context.Background()
@@ -1563,4 +1569,91 @@ func decodeHeader(t *testing.T, token string) map[string]any {
 		t.Fatalf("header: %v", err)
 	}
 	return header
+}
+
+// TestCookieRequiresCSRFOnStartup: cookie-режим без CSRF — ошибка старта,
+// если явно не разрешён allow_cookie_without_csrf (A-02, WP1).
+func TestCookieRequiresCSRFOnStartup(t *testing.T) {
+	log := slog.New(slog.DiscardHandler)
+	cfg := statelessCfg()
+	cfg.Cookie = &CookieSection{
+		Enabled: true, Name: "sid", RefreshName: "sid_refresh",
+		Path: "/", Secure: true, HTTPOnly: true, SameSite: "lax",
+	}
+	if _, err := newHandler(cfg, nil, NewMemoryStore(), log); err == nil {
+		t.Fatal("cookie.enabled=true without csrf must fail startup")
+	}
+	cfg.AllowCookieWithoutCSRF = true
+	if _, err := newHandler(cfg, nil, NewMemoryStore(), log); err != nil {
+		t.Fatalf("explicit allow_cookie_without_csrf: %v", err)
+	}
+}
+
+// TestCSRFOriginChecks: Origin/Referer — второй слой CSRF (WP1).
+func TestCSRFOriginChecks(t *testing.T) {
+	loginAndCSRF := func(t *testing.T, cfg *Section) (http.Handler, string, string) {
+		t.Helper()
+		h := newStack(t, cfg, WithAuthenticator(authenticator))
+		rec := call(h, http.MethodPost, "/auth/login", `{"username":"alice","password":"wonder"}`, nil)
+		if rec.Code != 200 {
+			t.Fatalf("login: %d %s", rec.Code, rec.Body.String())
+		}
+		sid := cookieValue(rec.Result().Cookies(), "sid")
+		rec = call(h, http.MethodGet, "/auth/csrf", "", nil)
+		var csrf struct {
+			Token string `json:"csrf_token"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &csrf); err != nil || csrf.Token == "" {
+			t.Fatalf("csrf token: %s", rec.Body.String())
+		}
+		return h, sid, csrf.Token
+	}
+
+	t.Run("same origin allowed", func(t *testing.T) {
+		h, sid, token := loginAndCSRF(t, csrfCfg())
+		rec := call(h, http.MethodPost, "/mutate", "", map[string]string{
+			"Cookie":   "sid=" + sid + "; csrf_token=" + token,
+			HeaderCSRF: token,
+			"Origin":   "http://example.com",
+		})
+		if rec.Code != 200 {
+			t.Fatalf("same-origin: %d %s", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("foreign origin rejected", func(t *testing.T) {
+		h, sid, token := loginAndCSRF(t, csrfCfg())
+		for _, origin := range []string{"https://evil.example", "null"} {
+			rec := call(h, http.MethodPost, "/mutate", "", map[string]string{
+				"Cookie":   "sid=" + sid + "; csrf_token=" + token,
+				HeaderCSRF: token,
+				"Origin":   origin,
+			})
+			if rec.Code != 403 {
+				t.Fatalf("origin %q: want 403, got %d %s", origin, rec.Code, rec.Body.String())
+			}
+		}
+		rec := call(h, http.MethodPost, "/mutate", "", map[string]string{
+			"Cookie":   "sid=" + sid + "; csrf_token=" + token,
+			HeaderCSRF: token,
+			"Referer":  "https://evil.example/page",
+		})
+		if rec.Code != 403 {
+			t.Fatalf("foreign referer: want 403, got %d %s", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("trusted origin allowed", func(t *testing.T) {
+		cfg := csrfCfg()
+		cfg.TrustedOrigins = []string{"https://app.example.com"}
+		h, sid, token := loginAndCSRF(t, cfg)
+		rec := call(h, http.MethodPost, "/mutate", "", map[string]string{
+			"Cookie":   "sid=" + sid + "; csrf_token=" + token,
+			HeaderCSRF: token,
+			"Origin":   "https://app.example.com",
+		})
+		if rec.Code != 200 {
+			t.Fatalf("trusted origin: %d %s", rec.Code, rec.Body.String())
+		}
+	})
 }

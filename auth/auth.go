@@ -52,10 +52,20 @@ type Section struct {
 	// CSRF включает double-submit проверку для cookie-аутентификации:
 	// небезопасные методы (POST/PUT/PATCH/DELETE) обязаны присылать
 	// заголовок X-CSRF-Token, равный значению cookie csrf_token.
-	// По умолчанию выключено; при cookie.enabled=true без CSRF пишется
-	// предупреждение на старте (A-02).
-	CSRF        bool `json:"csrf" default:"false"`
-	csrfWarning bool
+	// По умолчанию выключено; cookie.enabled=true без csrf=true (и без
+	// явного allow_cookie_without_csrf) — ошибка старта (A-02).
+	CSRF bool `json:"csrf" default:"false"`
+
+	// AllowCookieWithoutCSRF — явный opt-out из fail-closed проверки выше.
+	// Оставлять false: cookie без CSRF открывает state-changing запросы
+	// для CSRF. Значение true допустимо только для доверенного origin,
+	// где браузерные cookie не используются.
+	AllowCookieWithoutCSRF bool `json:"allow_cookie_without_csrf" default:"false"`
+
+	// TrustedOrigins — дополнительные origin'ы (scheme://host[:port]) для
+	// проверки Origin/Referer небезопасных cookie-запросов. Same-origin
+	// (r.Host) разрешён всегда; список нужен за TLS-терминацией/прокси.
+	TrustedOrigins []string `json:"trusted_origins"`
 
 	Cookie   *CookieSection   `json:"cookie"`
 	Routes   *RoutesSection   `json:"routes"`
