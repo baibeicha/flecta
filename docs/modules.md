@@ -1,7 +1,7 @@
 # Модули flecta
 
 Карта пакетов, их зависимостей и точек расширения. Источник правды — [DESIGN.md](../DESIGN.md)
-(§1–§26) и исходники; часть модулей появилась после §26 и описана здесь по коду.
+(§1–§29) и исходники; часть модулей появилась после §26 и описана здесь по коду.
 
 Оглавление:
 
@@ -46,6 +46,9 @@
 | `flecta/events` | шина: sync/async, приоритеты, backpressure, middleware, `Emitter`, `Publisher[E]` | stdlib | ядро · §6 |
 | `flecta/log` | `slog`-обёртка: шаблон, цвета, уровни по модулям, `request_id`, ротация файлов | stdlib | ядро · §8 |
 | `flecta/lifecycle` | раннер: `Run`, `Start`/`Wait`/`Stop`, `Ready`, `Health`, таймауты, сигналы | stdlib + `flecta` | ядро · §10 |
+| `flecta/audit` | аудит-лог: `Event`/`Sink`, slog и broker sinks, `Logger.Middleware` (method/path/status, без тел) | stdlib + `web`, `broker` | ядро · §29 |
+| `flecta/flags` | feature flags: `Provider` (config/env), приоритет провайдеров, `Set`/`Subscribe` | stdlib + `config` | ядро · §29 |
+| `flecta/discovery` | service discovery: static/DNS SRV, round-robin/weighted, кеш и refresh | stdlib | ядро · §27 |
 
 ## web
 
@@ -58,8 +61,8 @@
 | `flecta/web/metrics` | реестр counter/gauge/histogram, Prometheus text 0.0.4, `/metrics`, наблюдатели db/cache/httpc/broker | stdlib | ядро · §16, §22, §23 |
 | `flecta/web/openapi` | OpenAPI 3.1 из `Route.InType`/`OutType`, `components/schemas`, `security`, YAML | stdlib | ядро · §15, §17 |
 | `flecta/web/openapi/clientgen` | генерация типизированного клиента поверх `httpc` из OpenAPI-документа | stdlib | ядро · вне §26 |
-| `flecta/web/sse` | SSE: `Stream`, `Writer.Send`/`SendJSON`/`Comment`, `WithHeartbeat` | stdlib | ядро · §16 |
-| `flecta/web/websocket` | WebSocket-хендлер `Handle` и `Conn` (обёртка с проверкой Origin) | `github.com/coder/websocket` | модуль · вне §26 |
+| `flecta/web/sse` | SSE: `Stream`, `Send`/`SendJSON`/`Comment`, heartbeat, `Broker` с ring buffer и resume по `Last-Event-ID` | stdlib | ядро · §16, §29 |
+| `flecta/web/websocket` | WebSocket: `Handle`/`Conn`, `Hub` (комнаты, broadcast, presence, drop медленных) | `github.com/coder/websocket` | модуль · §29 |
 | `flecta/web/ratelimit/redis` | распределённый rate limit на Redis, `flecta.ratelimit.redis` | `redis/go-redis/v9` | модуль · вне §26 |
 
 ## auth
@@ -74,6 +77,7 @@
 | `flecta/auth/oidc/client` | client credentials, device authorization grant, token exchange, `Transport`/`HTTPClient` | `golang.org/x/oauth2` | модуль · §19 |
 | `flecta/auth/oidc/dpop` | DPoP (RFC 9449): proof, verify, `ReplayStore`, thumbprint | stdlib | модуль · §19, §20 |
 | `flecta/auth/oidc/github` | вход через GitHub OAuth2, `/auth/github/*`, сессия в `auth.Store` | stdlib | модуль · §19 |
+| `flecta/auth/apikey` | API-ключи `flk_<id>_<secret>`: hash-only, constant-time, TTL/revoke, middleware `X-API-Key` | `flecta/auth`, `web` | модуль · §29 |
 
 ## db
 
@@ -107,7 +111,7 @@
 | `flecta/broker/nats` | NATS JetStream: durable на группу, `NakWithDelay`, дедуп по `Nats-Msg-Id` | `nats.go` | драйвер · §26 |
 | `flecta/broker/rabbitmq` | RabbitMQ: topic-exchange, DLX + alternate-exchange, отложенный retry | `amqp091-go` | драйвер · §26 |
 | `flecta/broker/events` | мост шины и брокера: `ToBroker[E]`, `FromBroker[E]` | `flecta/broker`, `flecta/events` | ядро · вне §26 |
-| `flecta/outbox` | transactional outbox: `Migrate`, `Add(ctx, tx, ...)`, `RunOnce`/`Start`/`Stop`, at-least-once, `FOR UPDATE SKIP LOCKED` в Postgres | `flecta/db` | ядро · §25 |
+| `flecta/outbox` | transactional outbox: `Migrate`, `Add`, `RunOnce`/`Start`/`Stop`, at-least-once, `FOR UPDATE SKIP LOCKED`, `Stats`/`ListDead`/`ReplayDead`/`PurgeDead`, шардирование `WithShard` | `flecta/db` | ядро · §25, §29 |
 | `flecta/inbox` | идемпотентная обработка: `Handle(ctx, key, fn)` в одной транзакции с бизнес-эффектом | `flecta/db` | ядро · вне §26 |
 
 ## Транспорт и наблюдаемость
@@ -293,11 +297,10 @@ func Enable() {
   подмодуля: при подключении как зависимости они игнорируются, поэтому приложению
   нужны свои `replace` (см.
   [quickstart.md](quickstart.md#3-конфигурация-yaml)).
-- **`go.work`.** Рабочее пространство репозитория перечисляет 20 модулей и связывает
-  их в одно целое, поэтому при сборке внутри репозитория `replace` из подмодулей
-  фактически не участвуют. Модули `config/vault` и `web/ratelimit/redis` в `go.work`
-  **не включены** — их проверяют отдельно, а `scripts/test.ps1` (он берёт список из
-  `go work edit -json`) их пропускает.
+- **`go.work`.** Рабочее пространство репозитория перечисляет **24 модуля**, включая
+  `config/vault`, `config/consul`, `web/ratelimit/redis`, `web/websocket`, `db/sqlite`
+  и `examples/microservices`; `scripts/test.ps1` берёт список из `go work edit -json`,
+  поэтому проверяются все модули.
 - **Совместимость.** Все модули требуют `go 1.27`. До 1.0 минорные версии могут
   ломать API: `flecta` не обещает semver раньше `v1.0.0`. Внутри репозитория
   подмодули ссылаются друг на друга версией `v0.0.0` + `replace`; при публикации
