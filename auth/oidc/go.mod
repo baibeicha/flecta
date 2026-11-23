@@ -7,7 +7,7 @@ replace github.com/baibeicha/flecta => ../../
 replace github.com/baibeicha/flecta/auth => ../
 
 require (
-	github.com/baibeicha/flecta v0.0.0-00010101000000-000000000000
+	github.com/baibeicha/flecta v0.0.0
 	github.com/baibeicha/flecta/auth v0.0.0-00010101000000-000000000000
 	github.com/coreos/go-oidc/v3 v3.21.0
 	golang.org/x/oauth2 v0.38.0
