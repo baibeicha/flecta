@@ -333,3 +333,15 @@ if err := lifecycle.Run(app,
   не соберётся.
 - **Проверки.** `go vet` + `go test -race` по каждому модулю гоняет
   [scripts/test.ps1](scripts/test.ps1): он берёт список модулей из `go work edit -json`.
+
+## Hardening v2.0
+
+- Cookie-auth fails closed without CSRF + Origin/Referer; stateful logout uses a
+  Redis `Revoker` in HA.
+- Kafka/gRPC/Redis/httpc require explicit opt-in for plaintext or absolute URLs;
+  SSRF/credential leaks are closed by default.
+- Metrics can be guarded by CIDR/token; CSP is opt-in via `http.csp`.
+- 8 fuzz targets with a committed seed corpus; `go test -fuzz` smoke is part of
+  the release gate.
+- Release engineering: Apache-2.0 LICENSE, SECURITY.md, CHANGELOG.md, CI,
+  `.golangci.yml`, `.gitleaks.toml`.

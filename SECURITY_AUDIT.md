@@ -564,3 +564,23 @@ go test -fuzz=FuzzBindRequest ./web -fuzztime=60s          # multipart + JSON
 - **Живые интеграции**: Docker-прогон Postgres/MySQL/Mongo/Redis/RabbitMQ — 190/190 PASS, 0 FAIL, 0 SKIP (27 интеграционных тестов).
 
 Осталось частичным/принятым: **A-10** (`__Host-` не навязывается — предупреждение), **C-07** (clamp `flecta-attempt` — политика), **D-01** (HA replay-store задаётся `UseReplayStore`, дефолт in-memory), **G-01** (state в GitHub-адаптере одноразовый в пределах cookie), **W-05** (лимит количества файлов — `max_files`). Все — Low/Medium, задокументированы.
+## 9. Закрытие v2.0 (hardening WP1–WP9)
+
+| ID | Статус | Доказательство |
+|---|---|---|
+| A-02 | Fixed | cookie.enabled без csrf — ошибка старта; Origin/Referer; `TestCookieRequiresCSRFOnStartup`, `TestCSRFOriginChecks` |
+| C-01 | Fixed | Kafka `allow_plaintext`; `TestPlaintextRequiresExplicitAllow` |
+| H-01 | Fixed | httpc `allow_absolute_urls`/`allowed_hosts`; `TestAbsoluteURLRejectedByDefault` |
+| H-04 | Fixed | gRPC `allow_anonymous`; тесты grpc |
+| P-01..P-03 | Fixed | клампы argon2id/pbkdf2 и длины пароля |
+| S-02 | Fixed | редакция URL в debug-логах httpc |
+| R-01 | Fixed | TLS-секции Redis (storeredis/cache/ratelimit) |
+| G-01 | Fixed | GitHub server-side `StateStore`; `TestMemoryStateStore`, `TestStateReplayRejected` |
+| A-01/A-04 (HA) | Partial | Redis `Revoker` добавлен; приложение должно передать его в `auth.WithRevoker` (warning в логе) |
+| D-01 (HA) | Partial | `dpop.UseReplayStore` обязателен при Redis-store; in-memory только с `allow_in_memory_replay` |
+| W-03 | Fixed | CSP opt-in `http.csp`; по умолчанию политики нет |
+| W-09 | Fixed | `max_header_bytes` 64 КиБ; `TestServerConfigDefaults` |
+
+Остаточные риски: A-01/A-04 и D-01 требуют выбора приложения в HA (общий
+Revoker/ReplayStore), это осознанный Partial. Fuzz: 8 целей, smoke 10s PASS.
+Live Docker: 190/190 PASS (Postgres/MySQL/Mongo/Redis/RabbitMQ).

@@ -297,3 +297,11 @@ BenchmarkMatchCatchAll-16    	13287579	        81.17 ns/op	      16 B/op	       
 BenchmarkMatchCatchAll-16    	20312851	        85.40 ns/op	      16 B/op	       1 allocs/op
 BenchmarkMatchCatchAll-16    	19751850	        69.29 ns/op	      16 B/op	       1 allocs/op
 ```
+## Post-hardening snapshot (WP10)
+
+- Baseline: `.research/perf/2026-11-23-2158` (pre-hardening).
+- After: `.research/perf/2026-11-23-2244`.
+- `benchstat`: root geomean +3.3% time (within the 5% noise threshold), DB
+  SQLite −19.8% (measurement noise; allocations unchanged at 54/51), cache
+  memory −4.6%, allocations unchanged across all packages.
+- No optimization was reverted; budgets (`allocs/op`) are unchanged.
