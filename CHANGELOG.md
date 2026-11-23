@@ -24,6 +24,9 @@ classified explicitly).
   `SecurityHeadersWithCSP`), `/metrics` guard (`allow_cidr`/`token`),
   `Router.StaticE` with directory validation, rejection of `..` path segments
   (400), audit metadata redaction.
+- Fuzz targets for router patterns, filenames, trusted hosts, JWT verify, SQL
+  identifiers, OIDC claims, CORS origins and httpc URL resolution (with a
+  seed corpus under `testdata/fuzz`).
 - WebSocket hub (`web/websocket`): rooms, broadcast, presence, slow-client drop.
 - SSE resume (`web/sse`): ring buffer per stream, `Last-Event-ID` replay.
 - Outbox v3: `Stats`, `ListDead`, `ReplayDead`, `PurgeDead`, sharding.

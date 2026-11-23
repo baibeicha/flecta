@@ -209,6 +209,11 @@ func (l *hostList) allows(host string) bool {
 	if host == "" {
 		return false
 	}
+	// Пустые метки (".", "..", ведущая точка) — невалидный Host; wildcard
+	// не должен матчить такие значения.
+	if strings.HasPrefix(host, ".") || strings.Contains(host, "..") {
+		return false
+	}
 	if l.any {
 		return true
 	}
