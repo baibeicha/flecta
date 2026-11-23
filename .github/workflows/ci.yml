@@ -179,16 +179,28 @@ jobs:
           grep -q "24" docs/modules.md || { echo "docs/modules.md is stale (expected 24 modules)"; exit 1; }
 
   # ------------------------------------------------------------------
-  # 5. fuzz smoke — enabled in WP9 once targets exist
+  # 5. fuzz smoke — 10s per P1 target (WP9)
   # ------------------------------------------------------------------
-  # fuzz:
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-go@v5
-  #       with: { go-version: '${{ env.GO_VERSION }}' }
-  #     - run: go test -run '^$' -fuzz=FuzzRouter -fuzztime=10s ./web/
-  #     - run: go test -run '^$' -fuzz=FuzzJWT -fuzztime=10s ./auth/jwt/
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+          cache-dependency-path: '**/go.sum'
+      - name: fuzz smoke
+        run: |
+          set -e
+          go test -run '^$' -fuzz=FuzzParsePattern -fuzztime=10s ./web
+          go test -run '^$' -fuzz=FuzzSanitizeFilename -fuzztime=10s ./web
+          go test -run '^$' -fuzz=FuzzTrustedHosts -fuzztime=10s ./web
+          go test -run '^$' -fuzz=FuzzJWTVerify -fuzztime=10s ./auth/jwt
+          go test -run '^$' -fuzz=FuzzValidIdentifier -fuzztime=10s ./db/qb
+          go test -run '^$' -fuzz=FuzzOIDCClaims -fuzztime=10s ./auth/oidc
+          go test -run '^$' -fuzz=FuzzParseOrigin -fuzztime=10s ./web/cors
+          go test -run '^$' -fuzz=FuzzResolveURL -fuzztime=10s ./httpc
 
   # ------------------------------------------------------------------
   # 6. bench-gate (manual; stable runner required)
