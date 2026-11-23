@@ -119,10 +119,24 @@ type Controller struct {
 	cfg     *Section
 	authCfg *auth.Section
 	store   auth.Store
+	states  StateStore
 
 	oauth2 *oauth2.Config
 	http   *http.Client
 	log    *slog.Logger
+}
+
+// Option настраивает Controller.
+type Option func(*Controller)
+
+// WithStateStore задаёт серверное хранилище OAuth-state (например, Redis).
+// По умолчанию используется MemoryStateStore.
+func WithStateStore(s StateStore) Option {
+	return func(c *Controller) {
+		if s != nil {
+			c.states = s
+		}
+	}
 }
 
 var _ web.Routable = (*Controller)(nil)
@@ -132,6 +146,12 @@ var _ web.Routable = (*Controller)(nil)
 // Требует stateful-режим flecta.auth и хранилище сессий: GitHub-логин
 // выдаёт серверную сессию, а не JWT.
 func NewController(cfg *Section, store auth.Store, authCfg *auth.Section) (*Controller, error) {
+	return NewControllerWithOptions(cfg, store, authCfg)
+}
+
+// NewControllerWithOptions — как NewController, но с опциями (например,
+// WithStateStore).
+func NewControllerWithOptions(cfg *Section, store auth.Store, authCfg *auth.Section, opts ...Option) (*Controller, error) {
 	if authCfg == nil || authCfg.Mode != "stateful" {
 		return nil, errors.New("github: login requires flecta.auth.mode=stateful")
 	}
@@ -155,8 +175,14 @@ func NewController(cfg *Section, store auth.Store, authCfg *auth.Section) (*Cont
 		cfg:     cfg,
 		authCfg: authCfg,
 		store:   store,
+		states:  NewMemoryStateStore(),
 		http:    &http.Client{Timeout: apiTimeout},
 		log:     slog.Default(),
+	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(c)
+		}
 	}
 	c.oauth2 = &oauth2.Config{
 		ClientID:     cfg.ClientID,
@@ -278,33 +304,30 @@ func sanitizeLog(s string) string {
 	return b.String()
 }
 
-// statePayload — содержимое state-cookie: CSRF-state и PKCE code_verifier.
-//
-// Cookie остаётся единственным хранилищем (G-01 требует гасить её на всех
-// путях callback), поэтому verifier едет вместе с state. Подделать payload без
-// значения cookie нельзя: state сравнивается constant-time, а cookie HttpOnly.
-type statePayload struct {
-	State    string `json:"state"`
-	Verifier string `json:"verifier"`
-}
-
 // login перенаправляет в GitHub с одноразовым state и PKCE S256 (G-02).
-func (c *Controller) login(context.Context) (web.ResponseBody, error) {
+// В cookie едет только id серверной записи state (G-01).
+func (c *Controller) login(ctx context.Context) (web.ResponseBody, error) {
 	state, err := randomState()
+	if err != nil {
+		return web.ResponseBody{}, err
+	}
+	id, err := randomState()
 	if err != nil {
 		return web.ResponseBody{}, err
 	}
 	verifier := oauth2.GenerateVerifier()
 
-	payload, err := json.Marshal(statePayload{State: state, Verifier: verifier})
-	if err != nil {
+	if err := c.states.Put(ctx, id, State{
+		State:     state,
+		Verifier:  verifier,
+		ExpiresAt: time.Now().Add(stateMaxAge * time.Second),
+	}); err != nil {
 		return web.ResponseBody{}, err
 	}
-	cookieValue := base64.RawURLEncoding.EncodeToString(payload)
 
 	h := http.Header{}
 	h.Set("Location", c.oauth2.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier)))
-	h.Set("Set-Cookie", c.stateCookie(cookieValue, stateMaxAge))
+	h.Set("Set-Cookie", c.stateCookie(id, stateMaxAge))
 	h.Set("Cache-Control", "no-store")
 	return web.ResponseBody{Status: http.StatusFound, Headers: h}, nil
 }
@@ -340,13 +363,13 @@ func (c *Controller) callback(ctx context.Context) (web.ResponseBody, error) {
 	if err != nil || ck.Value == "" {
 		return web.ResponseBody{}, web.BadRequest("github: state cookie is missing")
 	}
-	rawState, err := base64.RawURLEncoding.DecodeString(ck.Value)
+	st, ok, err := c.states.Take(req.Context(), ck.Value)
 	if err != nil {
-		return web.ResponseBody{}, web.BadRequest("github: malformed state cookie")
+		c.log.Error("github: state store", "err", err)
+		return web.ResponseBody{}, web.StatusError(http.StatusInternalServerError, "github: state store is unavailable")
 	}
-	var st statePayload
-	if err := json.Unmarshal(rawState, &st); err != nil || st.State == "" {
-		return web.ResponseBody{}, web.BadRequest("github: malformed state cookie")
+	if !ok {
+		return web.ResponseBody{}, web.BadRequest("github: state is expired or already used")
 	}
 
 	q := req.URL.Query()

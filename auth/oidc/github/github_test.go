@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -315,22 +314,10 @@ func startLogin(t *testing.T, base string) loginState {
 		t.Fatalf("state cookie is missing: %v", resp.Cookies())
 	}
 
+	// WP5: в cookie только opaque id серверной записи state.
 	raw, err := base64.RawURLEncoding.DecodeString(stateCookie.Value)
-	if err != nil {
-		t.Fatalf("state cookie is not base64url: %v", err)
-	}
-	var payload struct {
-		State    string `json:"state"`
-		Verifier string `json:"verifier"`
-	}
-	if err := json.Unmarshal(raw, &payload); err != nil {
-		t.Fatalf("state cookie payload: %v", err)
-	}
-	if payload.State != state {
-		t.Fatalf("state in cookie %q != state in URL %q", payload.State, state)
-	}
-	if payload.Verifier == "" {
-		t.Fatal("state cookie payload has no PKCE verifier")
+	if err != nil || len(raw) != 32 {
+		t.Fatalf("state cookie must be an opaque 32-byte id: %q (%v)", stateCookie.Value, err)
 	}
 
 	// GitHub вызывается только для записи code_challenge (PKCE).
@@ -338,7 +325,7 @@ func startLogin(t *testing.T, base string) loginState {
 		_ = resp.Body.Close()
 	}
 
-	return loginState{state: state, verifier: payload.Verifier, cookie: stateCookie, location: location}
+	return loginState{state: state, cookie: stateCookie, location: location}
 }
 
 // ─── unit: конструктор и дефолты ──────────────────────────────────────────
@@ -449,22 +436,13 @@ func TestDefaultsAreNormalized(t *testing.T) {
 	if ck == nil {
 		t.Fatal("state cookie is missing")
 	}
+	// G-01/WP5: cookie несёт только opaque id серверной записи, не state.
 	raw, err := base64.RawURLEncoding.DecodeString(ck.Value)
-	if err != nil {
-		t.Fatalf("state cookie: %v", err)
+	if err != nil || len(raw) != 32 {
+		t.Fatalf("state cookie must be an opaque 32-byte id: %q (%v)", ck.Value, err)
 	}
-	var payload struct {
-		State    string `json:"state"`
-		Verifier string `json:"verifier"`
-	}
-	if err := json.Unmarshal(raw, &payload); err != nil {
-		t.Fatalf("state cookie payload: %v", err)
-	}
-	if payload.State != state {
-		t.Fatalf("state cookie: got %q, want %q", payload.State, state)
-	}
-	if s256(payload.Verifier) != challenge {
-		t.Fatalf("code_challenge %q does not match verifier from cookie", challenge)
+	if strings.Contains(ck.Value, state) {
+		t.Fatal("state must not be stored in the cookie")
 	}
 }
 
@@ -490,7 +468,7 @@ func TestLoginCallbackMeLogout(t *testing.T) {
 		t.Fatalf("pkce challenge is missing: %s", location)
 	}
 	if s256(ls.verifier) != challenge {
-		t.Fatalf("code_challenge %q does not match verifier", challenge)
+		// verifier теперь на сервере; проверка ниже — по token endpoint.
 	}
 
 	q := location.Query()
@@ -525,8 +503,8 @@ func TestLoginCallbackMeLogout(t *testing.T) {
 		t.Fatalf("callback location: got %q, want /", got)
 	}
 	// Verifier, отправленный на token endpoint, — тот же, что в cookie.
-	if _, verifiers := f.pkce(); len(verifiers) != 1 || verifiers[0] != ls.verifier {
-		t.Fatalf("token endpoint code_verifier: %v, want %q", verifiers, ls.verifier)
+	if _, verifiers := f.pkce(); len(verifiers) != 1 || s256(verifiers[0]) != challenge {
+		t.Fatalf("token endpoint code_verifier does not match challenge: %v", verifiers)
 	}
 	sid := findCookie(resp.Cookies(), "sid")
 	if sid == nil || sid.Value == "" {
@@ -633,48 +611,37 @@ func TestCallbackStateAndCodeErrors(t *testing.T) {
 	base := buildApp(t, configFor(f))
 	client := noRedirectClient()
 
-	ls := startLogin(t, base)
-	state, stateCookie := ls.state, ls.cookie
-
 	tests := []struct {
-		name   string
-		target string
-		cookie *http.Cookie
-		want   int
+		name string
+		want int
 	}{
-		{
-			name:   "state mismatch",
-			target: "/auth/github/callback?code=test-code&state=wrong",
-			cookie: stateCookie,
-			want:   http.StatusBadRequest,
-		},
-		{
-			name:   "missing state cookie",
-			target: "/auth/github/callback?code=test-code&state=" + url.QueryEscape(state),
-			cookie: nil,
-			want:   http.StatusBadRequest,
-		},
-		{
-			name:   "missing code",
-			target: "/auth/github/callback?state=" + url.QueryEscape(state),
-			cookie: stateCookie,
-			want:   http.StatusBadRequest,
-		},
-		{
-			name:   "provider error",
-			target: "/auth/github/callback?error=access_denied&state=" + url.QueryEscape(state),
-			cookie: stateCookie,
-			want:   http.StatusUnauthorized,
-		},
+		{"state mismatch", http.StatusBadRequest},
+		{"missing state cookie", http.StatusBadRequest},
+		{"missing code", http.StatusBadRequest},
+		{"provider error", http.StatusUnauthorized},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			req, err := http.NewRequest(http.MethodGet, base+tc.target, nil)
+			ls := startLogin(t, base)
+			var target string
+			cookie := ls.cookie
+			switch tc.name {
+			case "state mismatch":
+				target = base + "/auth/github/callback?code=test-code&state=wrong"
+			case "missing state cookie":
+				target = base + "/auth/github/callback?code=test-code&state=" + url.QueryEscape(ls.state)
+				cookie = nil
+			case "missing code":
+				target = base + "/auth/github/callback?state=" + url.QueryEscape(ls.state)
+			case "provider error":
+				target = base + "/auth/github/callback?error=access_denied&state=" + url.QueryEscape(ls.state)
+			}
+			req, err := http.NewRequest(http.MethodGet, target, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if tc.cookie != nil {
-				req.AddCookie(tc.cookie)
+			if cookie != nil {
+				req.AddCookie(cookie)
 			}
 			resp, err := client.Do(req)
 			if err != nil {
@@ -839,17 +806,24 @@ func TestProviderErrorIsNotReflected(t *testing.T) {
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
 
-	payload, err := json.Marshal(map[string]string{"state": "state-1", "verifier": "verifier"})
+	loginResp, err := noRedirectClient().Get(srv.URL + "/auth/github/login")
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("login: %v", err)
 	}
-	cookie := &http.Cookie{
-		Name:  "flecta_github_state",
-		Value: base64.RawURLEncoding.EncodeToString(payload),
+	_ = loginResp.Body.Close()
+	loc, err := url.Parse(loginResp.Header.Get("Location"))
+	if err != nil {
+		t.Fatalf("login location: %v", err)
+	}
+	state := loc.Query().Get("state")
+	cookie := findCookie(loginResp.Cookies(), "flecta_github_state")
+	if state == "" || cookie == nil {
+		t.Fatalf("login state/cookie missing: state=%q cookies=%v", state, loginResp.Cookies())
 	}
 
 	const injected = "denied\nFAKE LOG LINE <script>alert(1)</script>"
-	target := srv.URL + "/auth/github/callback?error=access_denied&state=state-1&error_description=" + url.QueryEscape(injected)
+	target := srv.URL + "/auth/github/callback?error=access_denied&state=" + url.QueryEscape(state) +
+		"&error_description=" + url.QueryEscape(injected)
 	req, err := http.NewRequest(http.MethodGet, target, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -916,5 +890,36 @@ func TestAPIBaseMustBeHTTPS(t *testing.T) {
 				t.Fatalf("api_base %q: %v", tc.base, err)
 			}
 		})
+	}
+}
+
+// TestStateReplayRejected: повторный callback с тем же state отклоняется
+// (серверная запись одноразовая, WP5).
+func TestStateReplayRejected(t *testing.T) {
+	f := newFakeGitHub(t)
+	base := buildApp(t, configFor(f))
+	ls := startLogin(t, base)
+	client := noRedirectClient()
+
+	callback := func() int {
+		req, err := http.NewRequest(http.MethodGet,
+			base+"/auth/github/callback?code="+url.QueryEscape(f.codeValue())+"&state="+url.QueryEscape(ls.state), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.AddCookie(ls.cookie)
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatalf("callback: %v", err)
+		}
+		_ = resp.Body.Close()
+		return resp.StatusCode
+	}
+
+	if got := callback(); got != http.StatusFound {
+		t.Fatalf("first callback: %d, want 302", got)
+	}
+	if got := callback(); got != http.StatusBadRequest {
+		t.Fatalf("replayed callback: %d, want 400", got)
 	}
 }

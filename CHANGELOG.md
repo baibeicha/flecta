@@ -17,6 +17,9 @@ classified explicitly).
   to 128 bytes.
 - `httpc`: `allow_absolute_urls` + `allowed_hosts` allowlist; absolute URLs are
   rejected by default (`ErrAbsoluteURL`).
+- GitHub OAuth: server-side one-time `StateStore` (`MemoryStateStore`,
+  `WithStateStore`); the cookie carries only an opaque id, state+PKCE verifier
+  stay server-side and are deleted on any callback path.
 - WebSocket hub (`web/websocket`): rooms, broadcast, presence, slow-client drop.
 - SSE resume (`web/sse`): ring buffer per stream, `Last-Event-ID` replay.
 - Outbox v3: `Stats`, `ListDead`, `ReplayDead`, `PurgeDead`, sharding.
