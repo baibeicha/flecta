@@ -6,6 +6,8 @@ cover
 coverage.*
 dist/
 bin/
+$gosecOut
+*.sarif
 
 # Local research/audit artifacts (not part of the repository)
 .research/
