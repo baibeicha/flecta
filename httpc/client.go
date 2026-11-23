@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
 	"path"
@@ -20,6 +21,10 @@ import (
 
 // errBodyTooLarge — тело ответа превысило maxResponseBytes.
 var errBodyTooLarge = errors.New("response body too large")
+
+// ErrAbsoluteURL возвращается, если абсолютный URL запрещён конфигурацией
+// (allow_absolute_urls=false) или его host отсутствует в allowed_hosts.
+var ErrAbsoluteURL = errors.New("httpc: absolute URL is not allowed")
 
 // Client — именованный HTTP-клиент. Безопасен для конкурентного использования:
 // все поля неизменяемы, кроме WithHeader/WithTokenSource, которые меняют
@@ -245,6 +250,12 @@ func (c *Client) resolveURL(ref *url.URL) (*url.URL, bool, error) {
 		return nil, false, errors.New("httpc: request URL is nil")
 	}
 	if ref.IsAbs() {
+		if !c.cfg.AllowAbsoluteURLs {
+			return nil, false, fmt.Errorf("%w: absolute URL %q is disabled; set allow_absolute_urls and allowed_hosts", ErrAbsoluteURL, ref.Redacted())
+		}
+		if !c.absoluteHostAllowed(ref.Host) {
+			return nil, false, fmt.Errorf("%w: host %q is not in allowed_hosts", ErrAbsoluteURL, ref.Host)
+		}
 		scheme := strings.ToLower(ref.Scheme)
 		if scheme != "http" && scheme != "https" {
 			return nil, false, fmt.Errorf("httpc: absolute URL scheme %q is not allowed: only http and https", ref.Scheme)
@@ -297,6 +308,30 @@ func safeCrossHostHeader(key string) bool {
 // сравнение не входит: https на том же host — тот же доверенный узел.
 func sameHost(a, b *url.URL) bool {
 	return a != nil && b != nil && strings.EqualFold(a.Host, b.Host)
+}
+
+// absoluteHostAllowed проверяет host абсолютного URL по allowlist.
+// Элемент списка без порта разрешает любой порт этого хоста; с портом —
+// только точное совпадение host:port.
+func (c *Client) absoluteHostAllowed(host string) bool {
+	host = strings.ToLower(host)
+	h, _, err := net.SplitHostPort(host)
+	if err != nil {
+		h = host
+	}
+	for _, allowed := range c.cfg.AllowedHosts {
+		allowed = strings.ToLower(strings.TrimSpace(allowed))
+		if allowed == "" {
+			continue
+		}
+		if allowed == host {
+			return true
+		}
+		if !strings.Contains(allowed, ":") && allowed == h {
+			return true
+		}
+	}
+	return false
 }
 
 // hasDotDotSegment сообщает, есть ли в пути сегмент "..". Проверяем URL.Path,

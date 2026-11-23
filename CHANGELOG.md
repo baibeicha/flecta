@@ -15,6 +15,8 @@ classified explicitly).
 - HA revocation: `auth/storeredis.Revoker` (Redis denylist with TTL) for
   `auth.WithRevoker`; DPoP replay entries are capped (10k) and jti is limited
   to 128 bytes.
+- `httpc`: `allow_absolute_urls` + `allowed_hosts` allowlist; absolute URLs are
+  rejected by default (`ErrAbsoluteURL`).
 - WebSocket hub (`web/websocket`): rooms, broadcast, presence, slow-client drop.
 - SSE resume (`web/sse`): ring buffer per stream, `Last-Event-ID` replay.
 - Outbox v3: `Stats`, `ListDead`, `ReplayDead`, `PurgeDead`, sharding.
@@ -67,6 +69,10 @@ Pre-1.0.
 - **broker/kafka (behavior change, WP3):** plaintext is no longer implicit. Set
   `tls` (preferred) or `allow_plaintext: true` explicitly; `New`/`Enable` fail
   otherwise.
+- **httpc (breaking, WP4):** absolute URLs are rejected unless
+  `allow_absolute_urls: true` and the host is listed in `allowed_hosts`.
+  Migration: for API aggregation, set both; same-host absolute URLs keep
+  credentials, foreign hosts get only `User-Agent`/`X-Request-ID`.
 
 ## [0.0.0] - 2026-11-23
 

@@ -83,6 +83,12 @@ type ClientConfig struct {
 	// plaintext-адрес — ошибка конфигурации: API-ключи и токены не должны
 	// уходить открытым текстом.
 	AllowHTTP bool `json:"allow_http"`
+	// AllowAbsoluteURLs разрешает передавать в Get/Post абсолютный URL.
+	// По умолчанию false: абсолютный URL — ошибка ErrAbsoluteURL.
+	AllowAbsoluteURLs bool `json:"allow_absolute_urls"`
+	// AllowedHosts — allowlist хостов (host или host:port) для абсолютных
+	// URL. Обязателен при AllowAbsoluteURLs=true; чужие хосты отклоняются.
+	AllowedHosts []string `json:"allowed_hosts"`
 	// Debug включает отредактированный сниппет тела ответа в текст
 	// *Error. По умолчанию тело в ошибку не попадает.
 	Debug bool `json:"debug"`
@@ -171,6 +177,9 @@ func newClient(name string, cfg ClientConfig, log *slog.Logger) (*Client, error)
 	base, err := parseBaseURL(cfg.BaseURL, cfg.AllowHTTP)
 	if err != nil {
 		return nil, fmt.Errorf("httpc: client %q: %w", name, err)
+	}
+	if cfg.AllowAbsoluteURLs && len(cfg.AllowedHosts) == 0 {
+		return nil, fmt.Errorf("httpc: client %q: allow_absolute_urls requires a non-empty allowed_hosts allowlist", name)
 	}
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = defaultTimeout

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -722,7 +723,8 @@ func TestAbsoluteURLIsNotRebased(t *testing.T) {
 	}))
 	defer target.Close()
 
-	client := defaultClient(t, httpc.ClientConfig{BaseURL: "http://127.0.0.1:1"})
+	u, _ := url.Parse(target.URL)
+	client := defaultClient(t, httpc.ClientConfig{BaseURL: "http://127.0.0.1:1", AllowAbsoluteURLs: true, AllowedHosts: []string{u.Host}})
 	got, err := httpc.Get[user](context.Background(), client, target.URL+"/absolute")
 	if err != nil {
 		t.Fatalf("Get: %v", err)
@@ -757,8 +759,9 @@ func TestAbsoluteURLForeignHostStripsCredentials(t *testing.T) {
 	target := credsServer(t)
 	defer target.Close()
 
+	u, _ := url.Parse(target.URL)
 	client := defaultClient(t, httpc.ClientConfig{
-		BaseURL: "http://127.0.0.1:1",
+		BaseURL: "http://127.0.0.1:1", AllowAbsoluteURLs: true, AllowedHosts: []string{u.Host},
 		Headers: map[string]string{
 			"X-Api-Key":  "api-secret",
 			"User-Agent": "flecta-test",
@@ -797,8 +800,9 @@ func TestAbsoluteURLSameHostKeepsCredentials(t *testing.T) {
 	srv := credsServer(t)
 	defer srv.Close()
 
+	u, _ := url.Parse(srv.URL)
 	client := defaultClient(t, httpc.ClientConfig{
-		BaseURL: srv.URL + "/api",
+		BaseURL: srv.URL + "/api", AllowAbsoluteURLs: true, AllowedHosts: []string{u.Host},
 		Headers: map[string]string{"X-Api-Key": "api-secret"},
 	})
 	var tokenCalls atomic.Int32
@@ -832,7 +836,12 @@ func TestPathEscapeRejected(t *testing.T) {
 	}))
 	defer foreign.Close()
 
-	client := defaultClient(t, httpc.ClientConfig{BaseURL: srv.URL + "/api"})
+	su, _ := url.Parse(srv.URL)
+	fu, _ := url.Parse(foreign.URL)
+	client := defaultClient(t, httpc.ClientConfig{
+		BaseURL: srv.URL + "/api", AllowAbsoluteURLs: true,
+		AllowedHosts: []string{su.Host, fu.Host},
+	})
 
 	tests := []struct {
 		name   string
@@ -855,7 +864,7 @@ func TestPathEscapeRejected(t *testing.T) {
 }
 
 func TestAbsoluteURLSchemeRestricted(t *testing.T) {
-	client := defaultClient(t, httpc.ClientConfig{BaseURL: "http://127.0.0.1:1"})
+	client := defaultClient(t, httpc.ClientConfig{BaseURL: "http://127.0.0.1:1", AllowAbsoluteURLs: true, AllowedHosts: []string{"example.com"}})
 	_, err := httpc.Get[user](context.Background(), client, "ftp://example.com/file")
 	if err == nil {
 		t.Fatal("want error for non-http(s) absolute URL")
@@ -911,5 +920,46 @@ func TestErrorString(t *testing.T) {
 	var nilErr *httpc.Error
 	if nilErr.Error() == "" {
 		t.Fatal("nil Error() must return text")
+	}
+}
+
+func TestAbsoluteURLRejectedByDefault(t *testing.T) {
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"id":1,"name":"reached"}`)
+	}))
+	defer target.Close()
+
+	client := defaultClient(t, httpc.ClientConfig{BaseURL: "http://127.0.0.1:1"})
+	_, err := httpc.Get[user](context.Background(), client, target.URL+"/absolute")
+	if !errors.Is(err, httpc.ErrAbsoluteURL) {
+		t.Fatalf("absolute URL must be rejected by default: %v", err)
+	}
+}
+
+func TestAbsoluteURLAllowlistRejectsForeignHost(t *testing.T) {
+	allowed := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"id":1,"name":"allowed"}`)
+	}))
+	defer allowed.Close()
+	foreign := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"id":1,"name":"foreign"}`)
+	}))
+	defer foreign.Close()
+
+	u, _ := url.Parse(allowed.URL)
+	client := defaultClient(t, httpc.ClientConfig{
+		BaseURL: allowed.URL, AllowAbsoluteURLs: true, AllowedHosts: []string{u.Host},
+	})
+	if _, err := httpc.Get[user](context.Background(), client, foreign.URL+"/x"); !errors.Is(err, httpc.ErrAbsoluteURL) {
+		t.Fatalf("foreign host must be rejected: %v", err)
+	}
+}
+
+func TestAllowAbsoluteURLsRequiresAllowlist(t *testing.T) {
+	_, err := httpc.NewManager(&httpc.Section{Clients: map[string]httpc.ClientConfig{
+		"default": {BaseURL: "http://127.0.0.1:1", AllowAbsoluteURLs: true},
+	}}, discardLogger())
+	if err == nil || !strings.Contains(err.Error(), "allowed_hosts") {
+		t.Fatalf("allow_absolute_urls without allowlist: %v", err)
 	}
 }

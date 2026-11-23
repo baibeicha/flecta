@@ -119,8 +119,9 @@ func TestDebugLogRedactsURLSecrets(t *testing.T) {
 
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	srvHost := strings.TrimPrefix(srv.URL, "http://")
 	m, err := httpc.NewManager(&httpc.Section{Clients: map[string]httpc.ClientConfig{
-		"default": {BaseURL: srv.URL, Retries: 1, RetryWait: time.Millisecond},
+		"default": {BaseURL: srv.URL, AllowAbsoluteURLs: true, AllowedHosts: []string{srvHost}, Retries: 1, RetryWait: time.Millisecond},
 	}}, logger)
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
