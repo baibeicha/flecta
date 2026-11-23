@@ -1,0 +1,39 @@
+# golangci-lint v2 configuration for flecta.
+#
+# Notes:
+# - golangci-lint must be built with Go >= 1.27 to load this config; the
+#   prebuilt binary used during hardening is built with Go 1.26 and refuses to
+#   run on the 1.27 workspace. CI therefore uses go vet + gosec directly.
+# - staticcheck currently cannot parse Go 1.27 generic methods (language
+#   version newer than the tool); run it in CI as non-blocking and rely on
+#   `go vet` for the blocking gate until staticcheck supports Go 1.27.
+# - gosec runs in AST mode in CI (SSA for Go 1.27 generics is limited). Treat
+#   its output as a review input, not as a silent allowlist: every finding must
+#   be triaged in SECURITY_AUDIT.md / HARDENING-REPORT.md.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: none
+  enable:
+    - govet
+    - errcheck
+    - ineffassign
+    - unused
+    - bodyclose
+    - rowserrcheck
+    - gosec
+  settings:
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+    gosec:
+      excludes:
+        - G115  # integer conversion: triaged per call site, see audit report
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

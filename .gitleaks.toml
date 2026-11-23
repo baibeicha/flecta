@@ -1,0 +1,14 @@
+# gitleaks configuration for flecta.
+#
+# The only current findings are deliberate test fixtures (fixed secrets used to
+# sign test JWTs). Real secrets must never be committed; this allowlist is
+# limited to *_test.go files and does not weaken production scanning.
+title = "flecta"
+
+[allowlist]
+description = "test-only secrets used by JWT/apikey fixtures"
+paths = [
+  '''auth/.*_test\.go''',
+  '''auth/oidc/.*_test\.go''',
+  '''auth/oidc/.*/.*_test\.go''',
+]
