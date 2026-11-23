@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"reflect"
 	"runtime"
 	"sort"
@@ -250,7 +251,14 @@ func (r *Router) Handle(method, pattern string, h any, mw ...Middleware) {
 // Cache-Control: no-cache и X-Content-Type-Options: nosniff. Запрос самого
 // префикса без завершающего слэша перенаправляется на prefix/, иначе
 // относительные ссылки в index.html указывали бы мимо.
-func (r *Router) Static(prefix, dir string) {
+func (r *Router) StaticE(prefix, dir string) error {
+	info, err := os.Stat(dir)
+	if err != nil {
+		return fmt.Errorf("web: static dir %q: %w", dir, err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("web: static dir %q is not a directory", dir)
+	}
 	mount := "/" + strings.Trim(prefix, "/")
 	fs := staticHeaders(http.FileServerFS(newStaticFS(dir)))
 
@@ -258,7 +266,7 @@ func (r *Router) Static(prefix, dir string) {
 		h := Raw(fs)
 		r.GET("/", h)
 		r.GET("/{file...}", h)
-		return
+		return nil
 	}
 
 	sub := http.StripPrefix(mount, fs)
@@ -272,6 +280,15 @@ func (r *Router) Static(prefix, dir string) {
 		target.Path = mount + "/"
 		http.Redirect(w, req, target.String(), http.StatusMovedPermanently)
 	})))
+	return nil
+}
+
+// Static — как StaticE, но паникует при ошибке: отсутствующий каталог — это
+// ошибка конфигурации на старте, а не молчаливые 404 в проде.
+func (r *Router) Static(prefix, dir string) {
+	if err := r.StaticE(prefix, dir); err != nil {
+		panic(err)
+	}
 }
 
 func (r *Router) add(method, pattern string, h any, site string, mw []Middleware) {
@@ -581,6 +598,14 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	}()
 
 	segs := splitPath(req.URL.Path)
+	for _, seg := range segs {
+		if seg == ".." {
+			// URL.Path уже раскодирован net/http, поэтому %2e%2e тоже
+			// попадает сюда. Traversal не должен доходить до роутера.
+			http.Error(w, "invalid path", http.StatusBadRequest)
+			return
+		}
+	}
 	rt := root.match(req.Method, segs, params)
 	if rt == nil && req.Method == http.MethodHead {
 		rt = root.match(http.MethodGet, segs, params)

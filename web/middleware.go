@@ -121,6 +121,13 @@ func validRequestID(id string) bool {
 // добавлять сам прокси. Заголовки выставляются до вызова хендлера, поэтому
 // действуют и на 404/405, и на ответы, записанные вручную.
 func SecurityHeaders() Middleware {
+	return SecurityHeadersWithCSP("")
+}
+
+// SecurityHeadersWithCSP — как SecurityHeaders, но выставляет
+// Content-Security-Policy, если policy не пуст. CSP — opt-in: политика
+// зависит от приложения (HTML, inline-скрипты, CDN).
+func SecurityHeadersWithCSP(policy string) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			h := w.Header()
@@ -128,6 +135,9 @@ func SecurityHeaders() Middleware {
 			h.Set("Referrer-Policy", "no-referrer")
 			h.Set("X-Frame-Options", "DENY")
 			h.Set("Cross-Origin-Opener-Policy", "same-origin")
+			if policy != "" {
+				h.Set("Content-Security-Policy", policy)
+			}
 			if r.TLS != nil {
 				h.Set("Strict-Transport-Security", hstsValue)
 			}

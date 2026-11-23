@@ -581,3 +581,63 @@ func TestSectionConfigDefaultDisabled(t *testing.T) {
 		t.Fatalf("max_series = %d, want 1000", cfg.MaxSeries)
 	}
 }
+
+func TestEndpointGuard(t *testing.T) {
+	newEndpoint := func(t *testing.T, sec *metrics.Section) http.Handler {
+		t.Helper()
+		ep, err := metrics.New(metrics.NewRegistry(), sec)
+		if err != nil {
+			t.Fatalf("New: %v", err)
+		}
+		r := web.NewRouter()
+		ep.Routes(r)
+		if err := r.FreezeDefault(); err != nil {
+			t.Fatalf("freeze: %v", err)
+		}
+		return r
+	}
+
+	t.Run("token", func(t *testing.T) {
+		h := newEndpoint(t, &metrics.Section{Enabled: true, Token: config.Secret("secret-token")})
+		for _, tc := range []struct {
+			name   string
+			header map[string]string
+			want   int
+		}{
+			{"missing", nil, http.StatusForbidden},
+			{"wrong", map[string]string{"X-Metrics-Token": "nope"}, http.StatusForbidden},
+			{"header", map[string]string{"X-Metrics-Token": "secret-token"}, http.StatusOK},
+			{"bearer", map[string]string{"Authorization": "Bearer secret-token"}, http.StatusOK},
+		} {
+			req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+			req.RemoteAddr = "198.51.100.10:1234"
+			for k, v := range tc.header {
+				req.Header.Set(k, v)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("%s: status %d, want %d", tc.name, rec.Code, tc.want)
+			}
+		}
+	})
+
+	t.Run("cidr", func(t *testing.T) {
+		h := newEndpoint(t, &metrics.Section{Enabled: true, AllowCIDR: []string{"192.0.2.0/24"}})
+		for _, tc := range []struct {
+			remote string
+			want   int
+		}{
+			{"192.0.2.7:1", http.StatusOK},
+			{"198.51.100.7:1", http.StatusForbidden},
+		} {
+			req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+			req.RemoteAddr = tc.remote
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("%s: status %d, want %d", tc.remote, rec.Code, tc.want)
+			}
+		}
+	})
+}

@@ -54,8 +54,8 @@ type HTTPSection struct {
 	// значение — значение по умолчанию (60s).
 	IdleTimeout time.Duration `json:"idle_timeout" default:"60s"`
 	// MaxHeaderBytes — максимальный размер заголовков запроса в байтах.
-	// 0 или отрицательное значение — значение по умолчанию (1 МиБ).
-	MaxHeaderBytes int `json:"max_header_bytes" default:"1048576"`
+	// 0 или отрицательное значение — значение по умолчанию (64 КиБ).
+	MaxHeaderBytes int `json:"max_header_bytes" default:"65536"`
 
 	ShutdownTimeout time.Duration `json:"shutdown_timeout" default:"10s"`
 	MaxBodyBytes    int64         `json:"max_body_bytes" default:"1048576"`
@@ -75,6 +75,11 @@ type HTTPSection struct {
 	// (X-Content-Type-Options, Referrer-Policy, X-Frame-Options,
 	// Cross-Origin-Opener-Policy).
 	SecurityHeadersDisabled bool `json:"security_headers_disabled" default:"false"`
+
+	// CSP — opt-in Content-Security-Policy. Пусто — заголовок не выставляется:
+	// для JSON API он не нужен, а для HTML политика зависит от приложения.
+	// Пример: "default-src 'self'; object-src 'none'".
+	CSP string `json:"csp"`
 
 	BasePath    string `json:"base_path" default:""`
 	LogRoutes   bool   `json:"log_routes" default:"false"`
@@ -97,8 +102,8 @@ const (
 	defaultReadHeaderTimeout = 10 * time.Second
 	// defaultIdleTimeout — таймаут простоя keep-alive соединения.
 	defaultIdleTimeout = 60 * time.Second
-	// defaultMaxHeaderBytes — максимальный размер заголовков запроса (1 МиБ).
-	defaultMaxHeaderBytes = 1 << 20
+	// defaultMaxHeaderBytes — максимальный размер заголовков запроса (64 КиБ).
+	defaultMaxHeaderBytes = 64 << 10
 )
 
 // defaultPprofAllowCIDR — сети, которым pprof разрешён по умолчанию: loopback
@@ -190,7 +195,7 @@ func NewServer(c *di.Container, cfg *HTTPSection, l *slog.Logger) *Server {
 	// Security-headers идёт сразу после recover: заголовки попадают и в ответы
 	// встроенных обработчиков (404/405), и в panic-ответ Recover.
 	if !cfg.SecurityHeadersDisabled {
-		r.RegisterMiddleware(MWSecurityHeaders, SecurityHeaders())
+		r.RegisterMiddleware(MWSecurityHeaders, SecurityHeadersWithCSP(cfg.CSP))
 	}
 	r.RegisterMiddleware(MWRequestID, RequestID())
 	r.RegisterMiddleware(MWClientIP, clientIP)

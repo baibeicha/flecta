@@ -246,8 +246,8 @@ func TestServerTimeoutDefaults(t *testing.T) {
 	if h.IdleTimeout != 60*time.Second {
 		t.Fatalf("http.Server.IdleTimeout = %v, want 60s", h.IdleTimeout)
 	}
-	if h.MaxHeaderBytes != 1<<20 {
-		t.Fatalf("http.Server.MaxHeaderBytes = %d, want 1 MiB", h.MaxHeaderBytes)
+	if h.MaxHeaderBytes != 64<<10 {
+		t.Fatalf("http.Server.MaxHeaderBytes = %d, want 64 KiB", h.MaxHeaderBytes)
 	}
 	if h.ReadTimeout != 0 || h.WriteTimeout != 0 {
 		t.Fatalf("http.Server Read/WriteTimeout = %v/%v, want 0/0", h.ReadTimeout, h.WriteTimeout)
@@ -315,7 +315,7 @@ func TestServerConfigDefaults(t *testing.T) {
 
 	// Те же значения попадают в http.Server после NewServer.
 	h := NewServer(nil, cfg, discardLogger()).newHTTPServer(nil)
-	if h.ReadHeaderTimeout != 10*time.Second || h.IdleTimeout != 60*time.Second || h.MaxHeaderBytes != 1<<20 {
+	if h.ReadHeaderTimeout != 10*time.Second || h.IdleTimeout != 60*time.Second || h.MaxHeaderBytes != 64<<10 {
 		t.Fatalf("http.Server = %+v", h)
 	}
 }
@@ -1151,5 +1151,30 @@ func TestTrustedProxiesValidation(t *testing.T) {
 	}
 	if _, err := TrustedProxies(nil); err != nil {
 		t.Fatalf("TrustedProxies(nil): %v", err)
+	}
+}
+
+func TestSecurityHeadersCSP(t *testing.T) {
+	r := NewRouter()
+	r.RegisterMiddleware(MWSecurityHeaders, SecurityHeadersWithCSP("default-src 'none'"))
+	r.GET("/csp", func(context.Context) error { return nil })
+	if err := r.FreezeDefault(); err != nil {
+		t.Fatal(err)
+	}
+	rec := do(r, http.MethodGet, "/csp")
+	if got := rec.Header().Get("Content-Security-Policy"); got != "default-src 'none'" {
+		t.Fatalf("CSP = %q", got)
+	}
+
+	// Без политики заголовок не выставляется (opt-in).
+	r2 := NewRouter()
+	r2.RegisterMiddleware(MWSecurityHeaders, SecurityHeaders())
+	r2.GET("/", func(context.Context) error { return nil })
+	if err := r2.FreezeDefault(); err != nil {
+		t.Fatal(err)
+	}
+	rec = do(r2, http.MethodGet, "/")
+	if got := rec.Header().Get("Content-Security-Policy"); got != "" {
+		t.Fatalf("CSP must be empty without opt-in, got %q", got)
 	}
 }

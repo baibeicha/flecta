@@ -459,8 +459,59 @@ func TestStaticNoSymlinks(t *testing.T) {
 		if strings.Contains(rec.Body.String(), "TOP SECRET") || strings.Contains(rec.Body.String(), "hello") {
 			t.Fatalf("%s followed a symlink: %d %q", path, rec.Code, rec.Body.String())
 		}
-		if rec.Code != http.StatusNotFound {
-			t.Fatalf("%s: status %d, want 404", path, rec.Code)
+		want := http.StatusNotFound
+		if strings.Contains(path, "..") {
+			want = http.StatusBadRequest
 		}
+		if rec.Code != want {
+			t.Fatalf("%s: status %d, want %d", path, rec.Code, want)
+		}
+	}
+}
+
+func TestStaticEDirValidation(t *testing.T) {
+	r := NewRouter()
+	if err := r.StaticE("/static", filepath.Join(t.TempDir(), "missing")); err == nil {
+		t.Fatal("missing dir must be an error")
+	}
+
+	file := filepath.Join(t.TempDir(), "file.txt")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.StaticE("/static", file); err == nil {
+		t.Fatal("file instead of dir must be an error")
+	}
+
+	dir := t.TempDir()
+	if err := r.StaticE("/static", dir); err != nil {
+		t.Fatalf("existing dir: %v", err)
+	}
+
+	t.Run("Static panics on missing dir", func(t *testing.T) {
+		defer func() {
+			if recover() == nil {
+				t.Fatal("Static must panic on missing dir")
+			}
+		}()
+		NewRouter().Static("/static", filepath.Join(t.TempDir(), "absent"))
+	})
+}
+
+func TestRouterRejectsDotDotSegments(t *testing.T) {
+	r := testRouter(t, func(r *Router) {
+		r.GET("/{file...}", func(context.Context) error { return nil })
+	})
+	for _, path := range []string{"/%2e%2e/secret", "/a/../b"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s: status %d, want 400", path, rec.Code)
+		}
+	}
+	rec := do(r, http.MethodGet, "/ok/file.txt")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("normal path: %d", rec.Code)
 	}
 }

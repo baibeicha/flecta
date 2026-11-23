@@ -61,10 +61,14 @@ package metrics
 import (
 	"bytes"
 	"context"
+	"crypto/subtle"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
+	"net"
 	"net/http"
+	"net/netip"
 	"runtime"
 	"sort"
 	"strconv"
@@ -75,6 +79,7 @@ import (
 	"github.com/baibeicha/flecta"
 	"github.com/baibeicha/flecta/broker"
 	"github.com/baibeicha/flecta/cache"
+	"github.com/baibeicha/flecta/config"
 	"github.com/baibeicha/flecta/db"
 	"github.com/baibeicha/flecta/httpc"
 	"github.com/baibeicha/flecta/web"
@@ -143,6 +148,12 @@ type Section struct {
 	Path      string `json:"path" default:"/metrics"`
 	Enabled   bool   `json:"enabled" default:"false"`
 	MaxSeries int    `json:"max_series" default:"1000"`
+	// AllowCIDR — IP-сети, которым разрешён доступ к /metrics. Пусто — без
+	// ограничения по IP (тогда настоятельно рекомендуется Token).
+	AllowCIDR []string `json:"allow_cidr"`
+	// Token — статический токен для /metrics: заголовок X-Metrics-Token или
+	// Authorization: Bearer. Пусто — токен не проверяется.
+	Token config.Secret `json:"token"`
 }
 
 // Ошибки конфигурации.
@@ -920,8 +931,9 @@ func (r *Registry) collect(req *http.Request, status int, d time.Duration) {
 
 // Endpoint регистрирует GET <Path> с экспозицией реестра.
 type Endpoint struct {
-	reg *Registry
-	cfg Section
+	reg  *Registry
+	cfg  Section
+	nets []netip.Prefix
 }
 
 // New создаёт endpoint и применяет значения по умолчанию: nil-конфиг
@@ -953,7 +965,18 @@ func New(reg *Registry, cfg *Section) (*Endpoint, error) {
 		return nil, fmt.Errorf("%w: %q", ErrInvalidPath, section.Path)
 	}
 	reg.SetMaxSeries(section.MaxSeries)
-	return &Endpoint{reg: reg, cfg: section}, nil
+	var nets []netip.Prefix
+	for _, raw := range section.AllowCIDR {
+		prefix, err := netip.ParsePrefix(strings.TrimSpace(raw))
+		if err != nil {
+			return nil, fmt.Errorf("metrics: allow_cidr %q is not a CIDR network", raw)
+		}
+		nets = append(nets, prefix.Masked())
+	}
+	if section.Enabled && len(nets) == 0 && section.Token.Reveal() == "" {
+		slog.Warn("metrics: /metrics is enabled without allow_cidr or token; restrict it to a private listener or set a guard")
+	}
+	return &Endpoint{reg: reg, cfg: section, nets: nets}, nil
 }
 
 // Routes регистрирует GET cfg.Path с web.Raw(reg.Handler()).
@@ -962,7 +985,51 @@ func (e *Endpoint) Routes(r *web.Router) {
 	if e == nil || r == nil || e.reg == nil || !e.cfg.Enabled {
 		return
 	}
-	r.GET(e.cfg.Path, web.Raw(e.reg.Handler()))
+	h := http.Handler(e.reg.Handler())
+	if len(e.nets) > 0 || e.cfg.Token.Reveal() != "" {
+		h = e.guard(h)
+	}
+	r.GET(e.cfg.Path, web.Raw(h))
+}
+
+// guard ограничивает /metrics по CIDR и/или токену. Пустой RemoteAddr или
+// неверный токен — 403; заголовки не логируются.
+func (e *Endpoint) guard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if e.allowed(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		http.Error(w, "forbidden", http.StatusForbidden)
+	})
+}
+
+func (e *Endpoint) allowed(r *http.Request) bool {
+	if want := e.cfg.Token.Reveal(); want != "" {
+		got := r.Header.Get("X-Metrics-Token")
+		if got == "" {
+			if auth := r.Header.Get("Authorization"); strings.HasPrefix(auth, "Bearer ") {
+				got = strings.TrimPrefix(auth, "Bearer ")
+			}
+		}
+		if subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1 {
+			return true
+		}
+	}
+	if len(e.nets) > 0 {
+		host, _, err := net.SplitHostPort(r.RemoteAddr)
+		if err != nil {
+			host = r.RemoteAddr
+		}
+		if addr, err := netip.ParseAddr(host); err == nil {
+			for _, prefix := range e.nets {
+				if prefix.Contains(addr) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 var enableOnce sync.Once
