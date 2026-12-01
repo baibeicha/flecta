@@ -53,6 +53,9 @@ func (s *Scope) ResolveInto(dst any, opts ...ResolveOption) error {
 	if s.closed {
 		return ErrScopeClosed
 	}
+	if !s.c.built {
+		return ErrNotBuilt
+	}
 
 	rv := reflect.ValueOf(dst)
 	if rv.Kind() != reflect.Ptr || rv.IsNil() {
@@ -101,13 +104,11 @@ func (s *Scope) Close(ctx context.Context) error {
 	for i := len(s.built) - 1; i >= 0; i-- {
 		p := s.built[i]
 		v, ok := s.vals[p]
-		if !ok || !v.CanInterface() {
+		if !ok {
 			continue
 		}
-		if sd, ok := v.Interface().(interface{ Shutdown(context.Context) error }); ok {
-			if err := sd.Shutdown(ctx); err != nil {
-				errs = append(errs, err)
-			}
+		if err := shutdownValue(ctx, v); err != nil {
+			errs = append(errs, err)
 		}
 	}
 	s.vals = nil
@@ -142,62 +143,25 @@ func (s *Scope) buildLocked(p *provider) error {
 	if s.closed {
 		return ErrScopeClosed
 	}
+	if !s.c.built {
+		return ErrNotBuilt
+	}
 	if _, ok := s.vals[p]; ok {
 		return nil
 	}
 
-	switch {
-	case p.value.IsValid():
-		s.vals[p] = p.value
-
-	case p.auto != nil:
-		v := reflect.New(p.auto)
-		if err := s.fillFields(p, v.Elem()); err != nil {
-			return &Diagnostic{Kind: ErrBuild, Chain: p.primaryKeys(), Sites: []Site{p.site}, Err: err}
-		}
-		s.vals[p] = v
-
-	default:
-		args, err := s.callArgs(p)
-		if err != nil {
-			return err
-		}
-		results := p.ctor.Call(args)
-		if p.hasErr {
-			last := results[len(results)-1]
-			if !last.IsNil() {
-				return &Diagnostic{
-					Kind:  ErrBuild,
-					Chain: p.primaryKeys(),
-					Sites: []Site{p.site},
-					Err:   last.Interface().(error),
-				}
-			}
-			results = results[:len(results)-1]
-		}
-		if len(results) != 1 {
-			return &Diagnostic{
-				Kind:  ErrInvalid,
-				Chain: p.primaryKeys(),
-				Err:   errors.New("scoped provider must return exactly one value"),
-			}
-		}
-		v := results[0]
-		if isNilValue(v) {
-			return &Diagnostic{
-				Kind:  ErrBuild,
-				Chain: []Key{{Type: v.Type()}},
-				Sites: []Site{p.site},
-				Err:   errors.New("constructor returned nil"),
-			}
-		}
-		if v.Kind() == reflect.Ptr && v.Elem().Kind() == reflect.Struct {
-			if err := s.fillFields(p, v.Elem()); err != nil {
-				return &Diagnostic{Kind: ErrBuild, Chain: p.primaryKeys(), Sites: []Site{p.site}, Err: err}
-			}
-		}
-		s.vals[p] = v
+	results, err := buildProvider(p, s.depValue, s.c.values)
+	if err != nil {
+		return err
 	}
+	if len(results) != 1 {
+		return &Diagnostic{
+			Kind:  ErrInvalid,
+			Chain: p.primaryKeys(),
+			Err:   errors.New("scoped provider must return exactly one value"),
+		}
+	}
+	s.vals[p] = results[0]
 
 	s.built = append(s.built, p)
 	if v, ok := s.vals[p]; ok && v.CanInterface() {
@@ -208,32 +172,6 @@ func (s *Scope) buildLocked(p *provider) error {
 		}
 	}
 	return nil
-}
-
-func (s *Scope) callArgs(p *provider) ([]reflect.Value, error) {
-	args := make([]reflect.Value, p.ctorTyp.NumIn())
-	holders := make(map[int]reflect.Value, 2)
-
-	for _, d := range p.deps {
-		v, err := s.depValue(d, p)
-		if err != nil {
-			return nil, err
-		}
-		if d.fieldIdx < 0 {
-			args[d.paramIdx] = v
-			continue
-		}
-		h, ok := holders[d.paramIdx]
-		if !ok {
-			h = reflect.New(d.holder).Elem()
-			holders[d.paramIdx] = h
-		}
-		h.Field(d.fieldIdx).Set(v)
-	}
-	for i, h := range holders {
-		args[i] = h
-	}
-	return args, nil
 }
 
 func (s *Scope) depValue(d dep, consumer *provider) (reflect.Value, error) {
@@ -265,48 +203,4 @@ func (s *Scope) depValue(d dep, consumer *provider) (reflect.Value, error) {
 		return reflect.Value{}, &Diagnostic{Kind: ErrNotFound, Chain: []Key{d.key}}
 	}
 	return s.getLocked(targets[0].p, targets[0].o)
-}
-
-func (s *Scope) fillFields(p *provider, sv reflect.Value) error {
-	t := sv.Type()
-	for i := range t.NumField() {
-		f := t.Field(i)
-		_, hasInject := f.Tag.Lookup("inject")
-		_, hasValue := f.Tag.Lookup("value")
-		if !hasInject && !hasValue {
-			continue
-		}
-		fv := sv.Field(i)
-		if hasInject {
-			d := dep{paramIdx: -1, fieldIdx: -1, key: Key{Type: f.Type}}
-			if f.Type.Kind() == reflect.Slice {
-				d.multi = true
-				d.elem = f.Type.Elem()
-			}
-			v, err := s.depValue(d, p)
-			if err != nil {
-				return err
-			}
-			if v.Type().AssignableTo(f.Type) {
-				fv.Set(v)
-			}
-			continue
-		}
-		if s.c.values == nil {
-			return errors.New("di: value resolver is not configured")
-		}
-		v, err := s.c.values(f.Tag.Get("value"), f.Type)
-		if err != nil {
-			return err
-		}
-		switch {
-		case v.Type().AssignableTo(f.Type):
-			fv.Set(v)
-		case v.Type().ConvertibleTo(f.Type):
-			fv.Set(v.Convert(f.Type))
-		default:
-			return errors.New("di: value is not assignable to field")
-		}
-	}
-	return nil
 }

@@ -47,75 +47,87 @@ func (c *Container) buildOne(ctx context.Context, p *provider) error {
 	}
 	p.state = 1
 
-	fail := func(err error) error {
+	results, err := buildProvider(p, func(d dep, consumer *provider) (reflect.Value, error) {
+		return c.depValue(ctx, d, consumer)
+	}, c.values)
+	if err != nil {
 		p.state = 0
 		return err
 	}
+	p.vals = results
+	p.state = 2
+	return nil
+}
 
+type depResolverFn func(d dep, consumer *provider) (reflect.Value, error)
+
+func buildProvider(p *provider, resolve depResolverFn, values ValueResolver) ([]reflect.Value, error) {
 	switch {
 	case p.value.IsValid():
-		p.vals = []reflect.Value{p.value}
+		return []reflect.Value{p.value}, nil
 
 	case p.auto != nil:
 		v := reflect.New(p.auto)
-		if err := c.fillFields(ctx, p, v.Elem()); err != nil {
-			return fail(&Diagnostic{Kind: ErrBuild, Chain: p.primaryKeys(), Sites: []Site{p.site}, Err: err})
+		if err := fillProviderFields(p, 0, v.Elem(), resolve, values); err != nil {
+			return nil, &Diagnostic{Kind: ErrBuild, Chain: p.primaryKeys(), Sites: []Site{p.site}, Err: err}
 		}
-		p.vals = []reflect.Value{v}
+		return []reflect.Value{v}, nil
 
 	default:
-		args, err := c.callArgs(ctx, p)
+		args, err := callProviderArgs(p, resolve)
 		if err != nil {
-			return fail(err)
+			return nil, err
 		}
 		results := p.ctor.Call(args)
 		if p.hasErr {
 			last := results[len(results)-1]
 			if !last.IsNil() {
-				return fail(&Diagnostic{
+				return nil, &Diagnostic{
 					Kind:  ErrBuild,
 					Chain: p.primaryKeys(),
 					Sites: []Site{p.site},
 					Err:   last.Interface().(error),
-				})
+				}
 			}
 			results = results[:len(results)-1]
 		}
 		for _, v := range results {
 			if isNilValue(v) {
-				return fail(&Diagnostic{
+				return nil, &Diagnostic{
 					Kind:  ErrBuild,
 					Chain: []Key{{Type: v.Type()}},
 					Sites: []Site{p.site},
 					Err:   fmt.Errorf("constructor returned nil %s", v.Type()),
-				})
-			}
-		}
-		p.vals = results
-		for i, v := range results {
-			if v.Kind() == reflect.Ptr && v.Elem().Kind() == reflect.Struct {
-				if err := c.fillFields(ctx, p, v.Elem()); err != nil {
-					return fail(&Diagnostic{
-						Kind:  ErrBuild,
-						Chain: []Key{{Type: results[i].Type()}},
-						Sites: []Site{p.site},
-						Err:   err,
-					})
 				}
 			}
 		}
+		if !p.decor {
+			for i, v := range results {
+				if v.Kind() == reflect.Ptr && v.Elem().Kind() == reflect.Struct {
+					if err := fillProviderFields(p, i, v.Elem(), resolve, values); err != nil {
+						return nil, &Diagnostic{
+							Kind:  ErrBuild,
+							Chain: []Key{{Type: results[i].Type()}},
+							Sites: []Site{p.site},
+							Err:   err,
+						}
+					}
+				}
+			}
+		}
+		return results, nil
 	}
-
-	p.state = 2
-	return nil
 }
 
-func (c *Container) callArgs(ctx context.Context, p *provider) ([]reflect.Value, error) {
+func callProviderArgs(p *provider, resolve depResolverFn) ([]reflect.Value, error) {
 	args := make([]reflect.Value, p.ctorTyp.NumIn())
 	holders := make(map[int]reflect.Value, 2)
 
 	for _, d := range p.deps {
-		v, err := c.depValue(ctx, d, p)
+		if d.paramIdx < 0 {
+			continue
+		}
+		v, err := resolve(d, p)
 		if err != nil {
 			return nil, err
 		}
@@ -174,58 +186,44 @@ func (c *Container) depValue(ctx context.Context, d dep, consumer *provider) (re
 	return targets[0].value(), nil
 }
 
-func (c *Container) fillFields(ctx context.Context, p *provider, sv reflect.Value) error {
-	t := sv.Type()
-	for i := range t.NumField() {
-		f := t.Field(i)
-		injectTag, hasInject := f.Tag.Lookup("inject")
-		valueExpr, hasValue := f.Tag.Lookup("value")
-		if !hasInject && !hasValue {
+func fillProviderFields(
+	p *provider,
+	outIdx int,
+	sv reflect.Value,
+	resolve depResolverFn,
+	values ValueResolver,
+) error {
+	for _, fs := range p.fields {
+		if fs.outIdx != outIdx {
 			continue
 		}
-		if hasInject && hasValue {
-			return fmt.Errorf("field %s: inject and value are mutually exclusive", f.Name)
-		}
-		if !f.IsExported() {
-			return fmt.Errorf("field %s: must be exported", f.Name)
-		}
-		fv := sv.Field(i)
-
-		if hasInject {
-			if injectTag == "-" {
-				continue
-			}
-			name, optional := parseInjectTag(injectTag)
-			d := dep{paramIdx: -1, fieldIdx: -1, key: Key{Type: f.Type, Name: name}, optional: optional}
-			if f.Type.Kind() == reflect.Slice {
-				d.multi = true
-				d.elem = f.Type.Elem()
-			}
-			v, err := c.depValue(ctx, d, p)
+		fv := sv.Field(fs.fieldIdx)
+		if !fs.hasValue {
+			v, err := resolve(p.deps[fs.depIdx], p)
 			if err != nil {
-				return fmt.Errorf("field %s: %w", f.Name, err)
+				return fmt.Errorf("field %s: %w", fs.fieldName, err)
 			}
-			if !v.Type().AssignableTo(f.Type) {
-				return fmt.Errorf("field %s: %s is not assignable to %s", f.Name, v.Type(), f.Type)
+			if !v.Type().AssignableTo(fs.fieldType) {
+				return fmt.Errorf("field %s: %s is not assignable to %s", fs.fieldName, v.Type(), fs.fieldType)
 			}
 			fv.Set(v)
 			continue
 		}
 
-		if c.values == nil {
-			return fmt.Errorf("field %s: value resolver is not configured", f.Name)
+		if values == nil {
+			return fmt.Errorf("field %s: value resolver is not configured", fs.fieldName)
 		}
-		v, err := c.values(valueExpr, f.Type)
+		v, err := values(fs.valueExpr, fs.fieldType)
 		if err != nil {
-			return fmt.Errorf("field %s: %w", f.Name, err)
+			return fmt.Errorf("field %s: %w", fs.fieldName, err)
 		}
 		switch {
-		case v.Type().AssignableTo(f.Type):
+		case v.Type().AssignableTo(fs.fieldType):
 			fv.Set(v)
-		case v.Type().ConvertibleTo(f.Type):
-			fv.Set(v.Convert(f.Type))
+		case v.Type().ConvertibleTo(fs.fieldType):
+			fv.Set(v.Convert(fs.fieldType))
 		default:
-			return fmt.Errorf("field %s: %s is not assignable to %s", f.Name, v.Type(), f.Type)
+			return fmt.Errorf("field %s: %s is not assignable to %s", fs.fieldName, v.Type(), fs.fieldType)
 		}
 	}
 	return nil
@@ -279,6 +277,7 @@ func (c *Container) Close(ctx context.Context) error {
 	if c.closed {
 		return nil
 	}
+	c.closed = true
 	var errs []error
 	for i := len(c.order) - 1; i >= 0; i-- {
 		p := c.order[i]
@@ -286,17 +285,32 @@ func (c *Container) Close(ctx context.Context) error {
 			continue
 		}
 		err := c.eachComponent(p, func(v reflect.Value) error {
-			if s, ok := v.Interface().(interface{ Shutdown(context.Context) error }); ok {
-				return s.Shutdown(ctx)
+			if v.IsValid() && v.CanInterface() {
+				if self, ok := v.Interface().(*Container); ok && self == c {
+					return nil
+				}
 			}
-			return nil
+			return shutdownValue(ctx, v)
 		})
 		if err != nil {
 			errs = append(errs, err)
 		}
 	}
-	c.closed = true
 	return errors.Join(errs...)
+}
+
+func shutdownValue(ctx context.Context, v reflect.Value) error {
+	if !v.IsValid() || !v.CanInterface() {
+		return nil
+	}
+	iface := v.Interface()
+	if s, ok := iface.(interface{ Shutdown(context.Context) error }); ok {
+		return s.Shutdown(ctx)
+	}
+	if c, ok := iface.(interface{ Close(context.Context) error }); ok {
+		return c.Close(ctx)
+	}
+	return nil
 }
 
 func (c *Container) eachComponent(p *provider, fn func(reflect.Value) error) error {

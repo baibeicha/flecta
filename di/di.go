@@ -195,8 +195,9 @@ type provider struct {
 	auto    reflect.Type
 	value   reflect.Value
 
-	deps []dep
-	outs []out
+	deps   []dep
+	fields []fieldSpec
+	outs   []out
 
 	site    Site
 	pkg     string
@@ -214,6 +215,16 @@ type out struct {
 	idx   int
 	field int
 	alias bool
+}
+
+type fieldSpec struct {
+	outIdx    int
+	fieldIdx  int
+	fieldName string
+	fieldType reflect.Type
+	depIdx    int
+	valueExpr string
+	hasValue  bool
 }
 
 type dep struct {
@@ -430,6 +441,9 @@ func (c *Container) compile(p Provider) (*provider, error) {
 		}
 		np.auto = elem
 		np.outs = []out{{key: Key{Type: reflect.PointerTo(elem), Name: p.Name, Group: p.Group}, idx: 0, field: -1}}
+		if err := np.compileStructFields(elem, 0); err != nil {
+			return nil, err
+		}
 
 	default:
 		if err := np.compileCtor(p.Ctor, p); err != nil {
@@ -502,6 +516,11 @@ func (np *provider) compileCtor(ctor any, p Provider) error {
 				idx:   i,
 				field: -1,
 			})
+			if rt := ft.Out(i); rt.Kind() == reflect.Ptr && rt.Elem().Kind() == reflect.Struct {
+				if err := np.compileStructFields(rt.Elem(), i); err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -509,6 +528,59 @@ func (np *provider) compileCtor(ctor any, p Provider) error {
 		if err := np.compileParam(i, ft.In(i)); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+func (np *provider) compileStructFields(t reflect.Type, outIdx int) error {
+	for i := range t.NumField() {
+		f := t.Field(i)
+		injectTag, hasInject := f.Tag.Lookup("inject")
+		valueExpr, hasValue := f.Tag.Lookup("value")
+		if !hasInject && !hasValue {
+			continue
+		}
+		if hasInject && hasValue {
+			return invalidf("provide %s: field %s of %s: inject and value are mutually exclusive", np.site, f.Name, t)
+		}
+		if !f.IsExported() {
+			return invalidf("provide %s: field %s of %s: must be exported", np.site, f.Name, t)
+		}
+		if hasInject {
+			if injectTag == "-" {
+				continue
+			}
+			name, optional := parseInjectTag(injectTag)
+			d := dep{
+				paramIdx: -1,
+				fieldIdx: -1,
+				key:      Key{Type: f.Type, Name: name},
+				optional: optional,
+			}
+			if f.Type.Kind() == reflect.Slice {
+				d.multi = true
+				d.elem = f.Type.Elem()
+			}
+			depIdx := len(np.deps)
+			np.deps = append(np.deps, d)
+			np.fields = append(np.fields, fieldSpec{
+				outIdx:    outIdx,
+				fieldIdx:  f.Index[0],
+				fieldName: f.Name,
+				fieldType: f.Type,
+				depIdx:    depIdx,
+			})
+			continue
+		}
+		np.fields = append(np.fields, fieldSpec{
+			outIdx:    outIdx,
+			fieldIdx:  f.Index[0],
+			fieldName: f.Name,
+			fieldType: f.Type,
+			depIdx:    -1,
+			valueExpr: valueExpr,
+			hasValue:  true,
+		})
 	}
 	return nil
 }

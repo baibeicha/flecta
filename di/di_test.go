@@ -500,3 +500,91 @@ func TestResolveIntoOptional(t *testing.T) {
 		t.Fatalf("want nil, got %v", e)
 	}
 }
+
+func TestAutoOrderIndependent(t *testing.T) {
+	type consumer struct {
+		Engine *Engine `inject:""`
+	}
+	c := di.New()
+	// Consumer registered BEFORE provider: must sort Engine before consumer.
+	must(t, c.Provide(di.Provider{Type: reflect.TypeFor[consumer]()}))
+	must(t, c.Provide(di.Provider{Ctor: NewEngine}))
+	mustBuild(t, c)
+
+	v, err := c.Resolve[*consumer]()
+	must(t, err)
+	if v.Engine == nil || v.Engine.Name != "v8" {
+		t.Fatalf("engine not injected: %+v", v)
+	}
+}
+
+func TestStructFieldValidation(t *testing.T) {
+	t.Run("missing dependency caught by Validate", func(t *testing.T) {
+		type needsEngine struct {
+			Engine *Engine `inject:""`
+		}
+		c := di.New()
+		must(t, c.Provide(di.Provider{Type: reflect.TypeFor[needsEngine]()}))
+		if err := c.Validate(); !errors.Is(err, di.ErrNotFound) {
+			t.Fatalf("want ErrNotFound, got %v", err)
+		}
+	})
+
+	t.Run("cycle through inject field caught by Validate", func(t *testing.T) {
+		type nodeA struct{}
+		type nodeB struct {
+			A *nodeA `inject:""`
+		}
+		c := di.New()
+		must(t, c.Provide(di.Provider{Ctor: func(b *nodeB) *nodeA { return &nodeA{} }}))
+		must(t, c.Provide(di.Provider{Type: reflect.TypeFor[nodeB]()}))
+		if err := c.Validate(); !errors.Is(err, di.ErrCycle) {
+			t.Fatalf("want ErrCycle, got %v", err)
+		}
+	})
+
+	t.Run("scope violation through inject field caught by Validate", func(t *testing.T) {
+		type reqState struct{}
+		type singleton struct {
+			Req *reqState `inject:""`
+		}
+		c := di.New()
+		must(t, c.Provide(di.Provider{Ctor: func() *reqState { return &reqState{} }, Scoped: true}))
+		must(t, c.Provide(di.Provider{Type: reflect.TypeFor[singleton]()}))
+		if err := c.Validate(); !errors.Is(err, di.ErrScopeViolation) {
+			t.Fatalf("want ErrScopeViolation, got %v", err)
+		}
+	})
+
+	t.Run("unexported field rejected at Provide", func(t *testing.T) {
+		type bad struct {
+			engine *Engine `inject:""`
+		}
+		c := di.New()
+		if err := c.Provide(di.Provider{Type: reflect.TypeFor[bad]()}); !errors.Is(err, di.ErrInvalid) {
+			t.Fatalf("want ErrInvalid, got %v", err)
+		}
+	})
+}
+
+type closeCtxTracker struct {
+	tr *Tracker
+}
+
+func (c *closeCtxTracker) Close(context.Context) error {
+	c.tr.add("close:ctx")
+	return nil
+}
+
+func TestCloseContextCascade(t *testing.T) {
+	tr := &Tracker{}
+	c := di.New()
+	must(t, c.Provide(di.Provider{Ctor: func() *closeCtxTracker { return &closeCtxTracker{tr: tr} }}))
+	mustBuild(t, c)
+	must(t, c.Close(context.Background()))
+
+	got := tr.get()
+	if len(got) != 1 || got[0] != "close:ctx" {
+		t.Fatalf("close cascade: %v", got)
+	}
+}

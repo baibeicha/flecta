@@ -3,6 +3,7 @@ package di_test
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/baibeicha/flecta/di"
@@ -128,5 +129,39 @@ func TestScopeLifecycle(t *testing.T) {
 	}
 	if err := s.Close(context.Background()); err != nil {
 		t.Fatalf("second close: %v", err)
+	}
+}
+
+func TestScopeFillFieldsParity(t *testing.T) {
+	type scopedAuto struct {
+		Primary *Engine `inject:"primary"`
+		Missing *Car    `inject:"optional"`
+		Ignored *Engine `inject:"-"`
+	}
+
+	c := di.New()
+	must(t, c.Provide(di.Provider{Ctor: NewEngine, Name: "primary"}))
+	must(t, c.Provide(di.Provider{Type: reflect.TypeFor[scopedAuto](), Scoped: true}))
+
+	// Scope before Build must return ErrNotBuilt.
+	early := c.NewScope(context.Background())
+	if _, err := early.Resolve[*scopedAuto](); !errors.Is(err, di.ErrNotBuilt) {
+		t.Fatalf("want ErrNotBuilt before Build, got %v", err)
+	}
+
+	mustBuild(t, c)
+	s := c.NewScope(context.Background())
+	defer func() { _ = s.Close(context.Background()) }()
+
+	got, err := s.Resolve[*scopedAuto]()
+	must(t, err)
+	if got.Primary == nil || got.Primary.Name != "v8" {
+		t.Fatalf("named inject failed in scope: %+v", got)
+	}
+	if got.Missing != nil {
+		t.Fatalf("optional inject should be nil, got %+v", got.Missing)
+	}
+	if got.Ignored != nil {
+		t.Fatalf("inject:\"-\" should be ignored, got %+v", got.Ignored)
 	}
 }
