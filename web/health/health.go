@@ -38,6 +38,38 @@ func (r *Registry) Add(name string, c Check) {
 	r.checks[name] = c
 }
 
+// CheckResult — результат одной именованной проверки здоровья.
+type CheckResult struct {
+	Name string
+	Err  error
+}
+
+// Results выполняет все проверки и возвращает их результаты, отсортированные
+// по имени проверки. Для nil-реестра возвращает nil.
+func (r *Registry) Results(ctx context.Context) []CheckResult {
+	if r == nil {
+		return nil
+	}
+	r.mu.RLock()
+	names := make([]string, 0, len(r.checks))
+	checks := make(map[string]Check, len(r.checks))
+	for name, c := range r.checks {
+		names = append(names, name)
+		checks[name] = c
+	}
+	r.mu.RUnlock()
+
+	sort.Strings(names)
+	out := make([]CheckResult, 0, len(names))
+	for _, name := range names {
+		out = append(out, CheckResult{
+			Name: name,
+			Err:  checks[name](ctx),
+		})
+	}
+	return out
+}
+
 // Check выполняет все проверки и агрегирует ошибки.
 func (r *Registry) Check(ctx context.Context) error {
 	_, err := r.check(ctx)
@@ -47,27 +79,20 @@ func (r *Registry) Check(ctx context.Context) error {
 // check выполняет все проверки и возвращает имена упавших (в
 // лексикографическом порядке) и объединённую ошибку с деталями.
 func (r *Registry) check(ctx context.Context) ([]string, error) {
-	if r == nil {
+	results := r.Results(ctx)
+	if len(results) == 0 {
 		return nil, nil
 	}
-	r.mu.RLock()
-	checks := make(map[string]Check, len(r.checks))
-	for name, c := range r.checks {
-		checks[name] = c
-	}
-	r.mu.RUnlock()
-
 	var (
 		errs    []error
 		failing []string
 	)
-	for name, c := range checks {
-		if err := c(ctx); err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", name, err))
-			failing = append(failing, name)
+	for _, res := range results {
+		if res.Err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", res.Name, res.Err))
+			failing = append(failing, res.Name)
 		}
 	}
-	sort.Strings(failing)
 	return failing, errors.Join(errs...)
 }
 

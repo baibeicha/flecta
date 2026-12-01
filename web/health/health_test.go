@@ -117,3 +117,26 @@ func TestReadinessWithPassingChecks(t *testing.T) {
 		t.Fatalf("ready: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestRegistryResults(t *testing.T) {
+	var nilReg *health.Registry
+	if res := nilReg.Results(context.Background()); res != nil {
+		t.Fatalf("nil registry Results: got %v, want nil", res)
+	}
+
+	reg := health.NewRegistry()
+	errDB := errors.New("db down")
+	reg.Add("zeta", func(context.Context) error { return nil })
+	reg.Add("alpha", func(context.Context) error { return errDB })
+
+	results := reg.Results(context.Background())
+	if len(results) != 2 {
+		t.Fatalf("got %d results, want 2", len(results))
+	}
+	if results[0].Name != "alpha" || !errors.Is(results[0].Err, errDB) {
+		t.Fatalf("results[0] = %+v, want alpha with errDB", results[0])
+	}
+	if results[1].Name != "zeta" || results[1].Err != nil {
+		t.Fatalf("results[1] = %+v, want zeta healthy", results[1])
+	}
+}
