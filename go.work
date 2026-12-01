@@ -25,4 +25,5 @@ use (
 	./web/ratelimit/redis
 	./examples/microservices
 	./db/sqlite
+	./goatui
 )
