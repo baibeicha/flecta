@@ -121,6 +121,7 @@
 | `flecta/httpc` | типизированный HTTP-клиент: именованные клиенты, `Get`/`Post`/`Put`/`Patch`/`Delete[T]`, `Do`, ретраи, `X-Request-ID`, Bearer, `Observer` | stdlib | ядро · §26 |
 | `flecta/grpc` | сервер с `Routable`, health/reflection, интерсепторы, TLS/mTLS, клиентский `Manager` | `google.golang.org/grpc` | модуль · §26 |
 | `flecta/otel` | OTLP/HTTP-трейсинг, `ParentBased` sampler, middleware, `DBObserver`, `CacheObserver`, `WrapRoundTripper` | OTel SDK | модуль · §26 |
+| `flecta/goatui` | TUI-интеграция с GoatUI (`TabProvider`, `Routable`, `Sender`/`Bridge`, темы, opt-in инспектор `InspectorModule`) | `baibeicha/goatui` | модуль · вне §26 |
 
 ## Общие утилиты
 
@@ -298,9 +299,9 @@ func Enable() {
   подмодуля: при подключении как зависимости они игнорируются, поэтому приложению
   нужны свои `replace` (см.
   [quickstart.md](quickstart.md#3-конфигурация-yaml)).
-- **`go.work`.** Рабочее пространство репозитория перечисляет **24 модуля**, включая
-  `config/vault`, `config/consul`, `web/ratelimit/redis`, `web/websocket`, `db/sqlite`
-  и `examples/microservices`; `scripts/test.ps1` берёт список из `go work edit -json`,
+- **`go.work`.** Рабочее пространство репозитория перечисляет **25 модулей**, включая
+  `config/vault`, `config/consul`, `web/ratelimit/redis`, `web/websocket`, `db/sqlite`,
+  `goatui` и `examples/microservices`; `scripts/test.ps1` берёт список из `go work edit -json`,
   поэтому проверяются все модули.
 - **Совместимость.** Все модули требуют `go 1.27`. До 1.0 минорные версии могут
   ломать API: `flecta` не обещает semver раньше `v1.0.0`. Внутри репозитория

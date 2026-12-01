@@ -155,6 +155,7 @@ type Server struct {
 | `flecta/auth/oidc/github` | вход через GitHub OAuth2 |
 | `flecta/grpc` | gRPC-сервер с авто-регистрацией `Routable`, TLS/mTLS, интерсепторы, клиентский `Manager` |
 | `flecta/otel` | OpenTelemetry: OTLP/HTTP-экспортёр, no-op без endpoint, auto-instrument DB/кэша/HTTP-клиента |
+| `flecta/goatui` | TUI на [GoatUI](https://github.com/baibeicha/goatui): режимы `App`/`WindowManager`, `Bridge`, opt-in инспектор (`InspectorModule`) |
 
 ### Драйверы: отдельные Go-модули
 

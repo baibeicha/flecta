@@ -45,6 +45,7 @@ jobs:
           - db/qb
           - otel
           - grpc
+          - goatui
           - broker/kafka
           - broker/nats
           - broker/rabbitmq
@@ -79,7 +80,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: ['.', auth, auth/oidc, db/qb, web/websocket]
+        module: ['.', auth, auth/oidc, db/qb, web/websocket, goatui]
     defaults:
       run:
         working-directory: ${{ matrix.module }}
@@ -164,7 +165,7 @@ jobs:
       - name: go.sum for external modules
         run: |
           set -e
-          for m in config/yaml config/toml auth auth/oidc auth/storeredis db/sqlite db/postgres db/mysql db/mongo db/qb cache/redis broker/kafka broker/nats broker/rabbitmq grpc otel web/websocket web/ratelimit/redis examples/microservices; do
+          for m in config/yaml config/toml auth auth/oidc auth/storeredis db/sqlite db/postgres db/mysql db/mongo db/qb cache/redis broker/kafka broker/nats broker/rabbitmq grpc goatui otel web/websocket web/ratelimit/redis examples/microservices; do
             test -f "$m/go.sum" || { echo "missing go.sum: $m"; exit 1; }
           done
       - name: release files
@@ -176,7 +177,7 @@ jobs:
         run: |
           count=$(go work edit -json | jq '.Use | length')
           echo "modules: $count"
-          grep -q "24" docs/modules.md || { echo "docs/modules.md is stale (expected 24 modules)"; exit 1; }
+          grep -q "25" docs/modules.md || { echo "docs/modules.md is stale (expected 25 modules)"; exit 1; }
 
   # ------------------------------------------------------------------
   # 5. fuzz smoke — 10s per target
