@@ -7,7 +7,7 @@ require (
 	github.com/baibeicha/goatui v0.0.0-20261007082407-321beb4df108
 )
 
-require golang.org/x/sys v0.48.0 // indirect
+require golang.org/x/sys v0.49.0 // indirect
 
 replace (
 	github.com/baibeicha/flecta => ..
