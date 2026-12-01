@@ -235,6 +235,16 @@ type InspectorScreen struct {
 	goroutines       int
 	allocBytes       uint64
 	lastRefresh      time.Time
+
+	leftWidthPct    int
+	healthPct       int
+	stackedPct      int
+	lastBodyArea    buffer.Rect
+	lastStatusArea  buffer.Rect
+	lastLRDivX      int
+	lastHMDivY      int
+	lastStackDivY   int
+	draggingDivider string
 }
 
 // NewInspectorScreen создаёт экран инспектора с переданными зависимостями.
@@ -254,6 +264,12 @@ func NewInspectorScreen(deps InspectorDeps, opts inspectorOptions, mode string) 
 		metricsSortAsc: true,
 		logsFocus:      &logsFocusable{},
 		gauge:          widgets.NewGauge(),
+		leftWidthPct:   40,
+		healthPct:      52,
+		stackedPct:     42,
+		lastLRDivX:     -1,
+		lastHMDivY:     -1,
+		lastStackDivY:  -1,
 	}
 	s.list = widgets.NewVirtualList(0, s.renderLogRow)
 	s.healthTable = widgets.NewTable([]widgets.TableColumn{
@@ -507,13 +523,84 @@ func (s *InspectorScreen) handleKey(k input.Key) bool {
 		case 'r':
 			s.triggerRefreshAsync()
 			return true
+		case '[':
+			s.leftWidthPct = clampPct(s.leftWidthPct-3, 20, 75)
+			return true
+		case ']':
+			s.leftWidthPct = clampPct(s.leftWidthPct+3, 20, 75)
+			return true
+		case '{':
+			s.healthPct = clampPct(s.healthPct-4, 20, 80)
+			s.stackedPct = clampPct(s.stackedPct-4, 20, 80)
+			return true
+		case '}':
+			s.healthPct = clampPct(s.healthPct+4, 20, 80)
+			s.stackedPct = clampPct(s.stackedPct+4, 20, 80)
+			return true
+		case '0':
+			s.leftWidthPct = 40
+			s.healthPct = 52
+			s.stackedPct = 42
+			return true
 		}
 	}
 	return false
 }
 
+func clampPct(v, lo, hi int) int {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
 func (s *InspectorScreen) handleMouse(mm tea.MouseMsg) bool {
+	if s.draggingDivider != "" {
+		switch mm.Action {
+		case input.MouseRelease:
+			s.draggingDivider = ""
+			return true
+		case input.MouseDrag, input.MouseMotion:
+			switch s.draggingDivider {
+			case "lr":
+				if s.lastBodyArea.Width > 0 {
+					s.leftWidthPct = clampPct((mm.X-s.lastBodyArea.X)*100/s.lastBodyArea.Width, 20, 75)
+				}
+			case "hm":
+				if s.lastStatusArea.Height > 0 {
+					s.healthPct = clampPct((mm.Y-s.lastStatusArea.Y)*100/s.lastStatusArea.Height, 20, 80)
+				}
+			case "stack":
+				if s.lastBodyArea.Height > 0 {
+					s.stackedPct = clampPct((mm.Y-s.lastBodyArea.Y)*100/s.lastBodyArea.Height, 20, 80)
+				}
+			}
+			return true
+		}
+	}
+
 	if mm.Action == input.MousePress && mm.Button == input.MouseLeft {
+		if s.lastLRDivX >= 0 && !s.lastBodyArea.IsEmpty() &&
+			mm.X >= s.lastLRDivX-1 && mm.X <= s.lastLRDivX+1 &&
+			mm.Y >= s.lastBodyArea.Y && mm.Y < s.lastBodyArea.Bottom() {
+			s.draggingDivider = "lr"
+			return true
+		}
+		if s.lastHMDivY >= 0 && !s.lastStatusArea.IsEmpty() &&
+			(mm.Y == s.lastHMDivY || mm.Y == s.lastHMDivY-1) &&
+			mm.X >= s.lastStatusArea.X && mm.X < s.lastStatusArea.Right() {
+			s.draggingDivider = "hm"
+			return true
+		}
+		if s.lastStackDivY >= 0 && !s.lastBodyArea.IsEmpty() &&
+			(mm.Y == s.lastStackDivY || mm.Y == s.lastStackDivY-1) &&
+			mm.X >= s.lastBodyArea.X && mm.X < s.lastBodyArea.Right() {
+			s.draggingDivider = "stack"
+			return true
+		}
 		switch {
 		case !s.lastLogsArea.IsEmpty() && s.lastLogsArea.Contains(mm.X, mm.Y):
 			s.focus.FocusIndex(0)
@@ -626,17 +713,34 @@ func (s *InspectorScreen) renderArea(f *tea.Frame, area buffer.Rect) {
 		return
 	}
 
+	s.lastBodyArea = bodyArea
+	s.lastLRDivX = -1
+	s.lastHMDivY = -1
+	s.lastStackDivY = -1
+
 	if bodyArea.Width >= 100 && bodyArea.Height >= 8 {
-		cols := layout.SplitHorizontal(bodyArea, layout.FlexBounded(38, 56, 1), layout.FlexMin(44))
+		cols := layout.SplitHorizontal(bodyArea, layout.Percent(s.leftWidthPct), layout.FlexMin(44))
+		s.lastLRDivX = cols[1].X
 		s.renderStatusColumn(buf, cols[0], colors)
 		s.renderLogsPane(buf, cols[1], colors)
+		if s.draggingDivider == "lr" {
+			for y := bodyArea.Y; y < bodyArea.Bottom(); y++ {
+				buf.SetRune(s.lastLRDivX, y, '┃', colors.Primary, cell.DefaultColor(), cell.AttrBold)
+			}
+		}
 		return
 	}
 
 	if bodyArea.Height >= 12 {
-		parts := layout.SplitVertical(bodyArea, layout.Percent(42), layout.Flex(1))
+		parts := layout.SplitVertical(bodyArea, layout.Percent(s.stackedPct), layout.Flex(1))
+		s.lastStackDivY = parts[1].Y
 		s.renderStatusColumn(buf, parts[0], colors)
 		s.renderLogsPane(buf, parts[1], colors)
+		if s.draggingDivider == "stack" {
+			for x := bodyArea.X; x < bodyArea.Right(); x++ {
+				buf.SetRune(x, s.lastStackDivY, '━', colors.Primary, cell.DefaultColor(), cell.AttrBold)
+			}
+		}
 		return
 	}
 
@@ -682,12 +786,20 @@ func (s *InspectorScreen) renderSummary(buf *buffer.Buffer, area buffer.Rect, co
 
 func (s *InspectorScreen) renderStatusColumn(buf *buffer.Buffer, area buffer.Rect, colors theme.ColorPalette) {
 	if area.IsEmpty() {
+		s.lastStatusArea = buffer.Rect{}
 		return
 	}
+	s.lastStatusArea = area
 	if s.metrics != nil && area.Height >= 10 {
-		parts := layout.SplitVertical(area, layout.Percent(52), layout.Flex(1))
+		parts := layout.SplitVertical(area, layout.Percent(s.healthPct), layout.Flex(1))
+		s.lastHMDivY = parts[1].Y
 		s.renderHealthPane(buf, parts[0], colors)
 		s.renderMetricsPane(buf, parts[1], colors)
+		if s.draggingDivider == "hm" {
+			for x := area.X; x < area.Right(); x++ {
+				buf.SetRune(x, s.lastHMDivY, '━', colors.Primary, cell.DefaultColor(), cell.AttrBold)
+			}
+		}
 		return
 	}
 	s.lastMetricsArea = buffer.Rect{}
