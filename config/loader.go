@@ -23,11 +23,10 @@ import (
 
 // Section — объявление секции конфига.
 type Section struct {
-	Path    string
-	Type    reflect.Type
-	Private bool
-	File    string
-	Line    int
+	Path string
+	Type reflect.Type
+	File string
+	Line int
 }
 
 // Option — настройка загрузчика.

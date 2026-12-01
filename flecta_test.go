@@ -460,3 +460,73 @@ func TestBuildIdempotentAndClose(t *testing.T) {
 		t.Fatalf("second close: %v", err)
 	}
 }
+
+func TestModuleAndUseOnce(t *testing.T) {
+	flecta.ResetRegistry()
+	t.Cleanup(flecta.ResetRegistry)
+
+	mod := flecta.Module(
+		flecta.Config[TestSection](),
+		func() *Billing { return &Billing{} },
+	)
+
+	// App built directly with Module leaves global registry untouched.
+	app := flecta.New(mod)
+	if err := app.Build(context.Background()); err != nil {
+		t.Fatalf("build module: %v", err)
+	}
+	if _, err := app.Container().Resolve[*Billing](); err != nil {
+		t.Fatalf("resolve from module: %v", err)
+	}
+	var buf bytes.Buffer
+	if err := app.WriteExample(&buf); err != nil || !strings.Contains(buf.String(), `"addr"`) {
+		t.Fatalf("app.WriteExample failed: err=%v out=%s", err, buf.String())
+	}
+	_ = app.Close(context.Background())
+
+	// UseOnce deduplicates until ResetRegistry, then registers again.
+	type key struct{}
+	flecta.UseOnce(key{}, mod)
+	flecta.UseOnce(key{}, mod)
+	app2 := flecta.New()
+	if err := app2.Build(context.Background()); err != nil {
+		t.Fatalf("build UseOnce: %v", err)
+	}
+	_ = app2.Close(context.Background())
+
+	flecta.ResetRegistry()
+	flecta.UseOnce(key{}, mod)
+	app3 := flecta.New()
+	if err := app3.Build(context.Background()); err != nil {
+		t.Fatalf("build UseOnce after ResetRegistry: %v", err)
+	}
+	_ = app3.Close(context.Background())
+}
+
+func TestCustomEventBusOverride(t *testing.T) {
+	custom := events.New()
+	app := flecta.New(
+		flecta.Value(custom),
+		flecta.Of(func() *Billing { return &Billing{} }),
+	)
+	ctx := context.Background()
+	if err := app.Build(ctx); err != nil {
+		t.Fatalf("build with custom *events.Bus: %v", err)
+	}
+	defer func() { _ = app.Close(ctx) }()
+
+	em, err := app.Container().Resolve[events.Emitter]()
+	if err != nil {
+		t.Fatalf("resolve Emitter: %v", err)
+	}
+	if err := events.Emit(ctx, em, &UserCreated{ID: "u-custom"}); err != nil {
+		t.Fatalf("emit: %v", err)
+	}
+	billing, err := app.Container().Resolve[*Billing]()
+	if err != nil {
+		t.Fatalf("resolve Billing: %v", err)
+	}
+	if got := billing.received(); len(got) != 1 || got[0] != "u-custom" {
+		t.Fatalf("custom bus listener not called: %v", got)
+	}
+}

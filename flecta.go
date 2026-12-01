@@ -120,9 +120,22 @@ func pkgOf(sym string) string {
 }
 
 var (
-	registryMu sync.Mutex
-	registry   []any
+	registryMu   sync.Mutex
+	registry     []any
+	registryOnce = map[any]struct{}{}
 )
+
+type module struct {
+	items []any
+}
+
+func (*module) isComponent() {}
+
+// Module объединяет компоненты и опции в stateless-бандл, который можно
+// передавать в New/Run/Use без глобального состояния.
+func Module(items ...any) Component {
+	return &module{items: normalize(items, 3)}
+}
 
 // Use добавляет компоненты в глобальный реестр (обычно из init).
 // Ошибки регистрации не паникуют, а накапливаются до Build.
@@ -133,11 +146,25 @@ func Use(items ...any) {
 	registry = append(registry, normalized...)
 }
 
-// ResetRegistry очищает глобальный реестр (для тестов).
+// UseOnce идемпотентно добавляет элементы в глобальный реестр под ключом key.
+// Повторные вызовы с тем же ключом игнорируются до вызова ResetRegistry.
+func UseOnce(key any, items ...any) {
+	normalized := normalize(items, 3)
+	registryMu.Lock()
+	defer registryMu.Unlock()
+	if _, seen := registryOnce[key]; seen {
+		return
+	}
+	registryOnce[key] = struct{}{}
+	registry = append(registry, normalized...)
+}
+
+// ResetRegistry очищает глобальный реестр и ключи UseOnce (для тестов).
 func ResetRegistry() {
 	registryMu.Lock()
 	defer registryMu.Unlock()
 	registry = nil
+	clear(registryOnce)
 }
 
 // New создаёт приложение из глобального реестра и явных компонентов.
@@ -152,10 +179,14 @@ func New(items ...any) *App {
 	return &App{items: all}
 }
 
-// normalize превращает голые конструкторы в компоненты, сохраняя место регистрации.
+// normalize превращает голые конструкторы в компоненты и разворачивает Module.
 func normalize(items []any, skip int) []any {
 	out := make([]any, 0, len(items))
 	for _, it := range items {
+		if m, ok := it.(*module); ok {
+			out = append(out, m.items...)
+			continue
+		}
 		if rt := reflect.TypeOf(it); rt != nil && rt.Kind() == reflect.Func {
 			if _, ok := it.(Component); !ok {
 				site, pkg := captureSite(skip)
@@ -291,12 +322,28 @@ func (a *App) build(ctx context.Context) error {
 		}
 	}
 
+	busKey := di.Key{Type: reflect.TypeFor[*events.Bus]()}
+	emitterKey := di.Key{Type: reflect.TypeFor[events.Emitter]()}
+	hasBus := a.c.Has(busKey)
+	hasEmitter := a.c.Has(emitterKey)
+
 	a.bus = events.New(busOpts...)
-	if !a.c.Has(di.Key{Type: reflect.TypeFor[events.Emitter]()}) {
+	switch {
+	case !hasBus && !hasEmitter:
 		if err := a.c.Provide(di.Provider{
 			Value: a.bus,
 			As:    []reflect.Type{reflect.TypeFor[events.Emitter]()},
 		}); err != nil {
+			return err
+		}
+	case hasBus && !hasEmitter:
+		if err := a.c.Provide(di.Provider{
+			Ctor: func(b *events.Bus) events.Emitter { return b },
+		}); err != nil {
+			return err
+		}
+	case !hasBus && hasEmitter:
+		if err := a.c.Provide(di.Provider{Value: a.bus}); err != nil {
 			return err
 		}
 	}
@@ -399,11 +446,10 @@ func (a *App) prepare() ([]*component, *config.Loader, []events.Option, error) {
 			path = "flecta." + strings.TrimPrefix(p, "flecta.")
 		}
 		if err := loader.Register(config.Section{
-			Path:    path,
-			Type:    c.typ,
-			Private: hasOpt(c.opts, optPrivate),
-			File:    c.site.File,
-			Line:    c.site.Line,
+			Path: path,
+			Type: c.typ,
+			File: c.site.File,
+			Line: c.site.Line,
 		}); err != nil {
 			return nil, nil, nil, err
 		}
@@ -625,20 +671,18 @@ func Run(items ...any) error {
 	return app.Close(context.WithoutCancel(ctx))
 }
 
-// WriteExample пишет шаблон конфига по зарегистрированным секциям.
-func WriteExample(w io.Writer) error {
-	app := New()
-	_, loader, _, err := app.prepare()
+// WriteExample пишет шаблон конфига по секциям данного приложения.
+func (a *App) WriteExample(w io.Writer) error {
+	_, loader, _, err := a.prepare()
 	if err != nil {
 		return err
 	}
 	return loader.WriteExample(w)
 }
 
-// DumpConfig пишет эффективный конфиг с маскировкой секретов.
-func DumpConfig(w io.Writer) error {
-	app := New()
-	_, loader, _, err := app.prepare()
+// DumpConfig пишет эффективный конфиг приложения с маскировкой секретов.
+func (a *App) DumpConfig(w io.Writer) error {
+	_, loader, _, err := a.prepare()
 	if err != nil {
 		return err
 	}
@@ -647,6 +691,12 @@ func DumpConfig(w io.Writer) error {
 	}
 	return loader.Dump(w)
 }
+
+// WriteExample пишет шаблон конфига по зарегистрированным секциям.
+func WriteExample(w io.Writer) error { return New().WriteExample(w) }
+
+// DumpConfig пишет эффективный конфиг с маскировкой секретов.
+func DumpConfig(w io.Writer) error { return New().DumpConfig(w) }
 
 // moduleName выводит имя модуля из типа секции: HTTPSection → http, DBConfig → db.
 func moduleName(t reflect.Type) string {
