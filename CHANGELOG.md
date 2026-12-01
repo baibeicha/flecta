@@ -37,12 +37,9 @@ classified explicitly).
 - Feature flags (`flags`) with config/env providers and runtime overrides.
 - Release engineering: LICENSE (Apache-2.0), SECURITY.md, CHANGELOG.md, CI,
   `.golangci.yml`, `.gitignore`, `.gitattributes`, `.gitleaks.toml`.
-- `.research/` hardening reports and benchmark baselines are local artifacts and
-  are not part of the repository.
 
 ### Changed
 
-- Hardening (WP1–WP12): see `SECURITY_AUDIT.md` and `HARDENING-REPORT.md`.
 - `web.Server` default `max_header_bytes` reduced; CSP/HSTS/reporting hardened.
 - `auth`: cookie mode fail-closed with CSRF and Origin/Referer checks: enabling
   `cookie.enabled` without `csrf` is now a startup error unless
@@ -68,25 +65,25 @@ classified explicitly).
 
 Pre-1.0.
 
-- **auth (behavior change, WP1):** `cookie.enabled=true` with `csrf=false` now
+- **auth (behavior change):** `cookie.enabled=true` with `csrf=false` now
   fails at startup instead of logging a warning. Migration: set `csrf: true`
   (recommended) or, only for trusted non-browser clients, set
   `allow_cookie_without_csrf: true`. If TLS terminates at a proxy, add the
   public origin to `trusted_origins` so the Origin/Referer check accepts it.
-- **auth (behavior change, WP2):** DPoP + Redis session store now requires a
+- **auth (behavior change):** DPoP + Redis session store now requires a
   shared replay store (`dpop.UseReplayStore`, e.g.
   `storeredis.NewReplayCache`). Migration: register the replay cache or set
   `allow_in_memory_replay: true` for a single instance. Redis users should also
   pass `storeredis.NewRevoker(client)` to `auth.WithRevoker` so logout/refresh
   rotation is visible across replicas (a startup warning is logged otherwise).
-- **broker/kafka (behavior change, WP3):** plaintext is no longer implicit. Set
+- **broker/kafka (behavior change):** plaintext is no longer implicit. Set
   `tls` (preferred) or `allow_plaintext: true` explicitly; `New`/`Enable` fail
   otherwise.
-- **httpc (breaking, WP4):** absolute URLs are rejected unless
+- **httpc (breaking):** absolute URLs are rejected unless
   `allow_absolute_urls: true` and the host is listed in `allowed_hosts`.
   Migration: for API aggregation, set both; same-host absolute URLs keep
   credentials, foreign hosts get only `User-Agent`/`X-Request-ID`.
-- **web (behavior change, WP7):** `max_header_bytes` default is 64 KiB (was
+- **web (behavior change):** `max_header_bytes` default is 64 KiB (was
   1 MiB); `Router.Static` now panics when the directory is missing (use
   `StaticE` to handle the error); paths containing `..` are rejected with 400.
 

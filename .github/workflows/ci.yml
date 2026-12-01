@@ -157,7 +157,7 @@ jobs:
         run: |
           set -e
           mods=$(go work edit -json | jq -r '.Use[].DiskPath' | sed 's|^\./||' | sed 's|^\.$||')
-          for gomod in $(find . -name go.mod -not -path './.git/*' -not -path './.research/*' | sed 's|^\./||; s|/go.mod$||'); do
+          for gomod in $(find . -name go.mod -not -path './.git/*' | sed 's|^\./||; s|/go.mod$||'); do
             [ -z "$gomod" ] && continue
             echo "$mods" | grep -qx "$gomod" || { echo "go.mod не в go.work: $gomod"; exit 1; }
           done
@@ -179,7 +179,7 @@ jobs:
           grep -q "24" docs/modules.md || { echo "docs/modules.md is stale (expected 24 modules)"; exit 1; }
 
   # ------------------------------------------------------------------
-  # 5. fuzz smoke — 10s per P1 target (WP9)
+  # 5. fuzz smoke — 10s per target
   # ------------------------------------------------------------------
   fuzz:
     runs-on: ubuntu-latest
