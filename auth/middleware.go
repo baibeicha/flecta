@@ -43,6 +43,10 @@ type handler struct {
 }
 
 func newHandler(cfg *Section, signer *jwt.Signer, store Store, log *slog.Logger) (*handler, error) {
+	return newHandlerWithOptions(cfg, signer, store, log, nil)
+}
+
+func newHandlerWithOptions(cfg *Section, signer *jwt.Signer, store Store, log *slog.Logger, opts *options) (*handler, error) {
 	if cfg == nil {
 		return nil, errors.New("auth: nil section")
 	}
@@ -54,9 +58,9 @@ func newHandler(cfg *Section, signer *jwt.Signer, store Store, log *slog.Logger)
 		return nil, err
 	}
 	h := &handler{cfg: cfg, signer: signer, store: store, log: log}
-	if authOpts != nil {
-		h.rules = authOpts.rules
-		h.revoker = authOpts.revoker
+	if opts != nil {
+		h.rules = opts.rules
+		h.revoker = opts.revoker
 	}
 	if h.revoker == nil {
 		h.revoker = NewMemoryRevoker()

@@ -1105,25 +1105,22 @@ func TestRulesFirstMatchWins(t *testing.T) {
 func TestStartupWarnings(t *testing.T) {
 	t.Run("rules without AnyRequest", func(t *testing.T) {
 		log, buf := bufferLogger()
-		useOptions(t, WithRules(Match("/admin").HasRole("admin")))
-		if _, _ = handlerForTest(t, statelessCfg(), log); !strings.Contains(buf.String(), "AnyRequest") {
+		if _, _ = handlerForTestWithOptions(t, statelessCfg(), log, WithRules(Match("/admin").HasRole("admin"))); !strings.Contains(buf.String(), "AnyRequest") {
 			t.Fatalf("missing AnyRequest warning: %q", buf.String())
 		}
 	})
 	t.Run("rules with AnyRequest", func(t *testing.T) {
 		log, buf := bufferLogger()
-		useOptions(t, WithRules(Match("/admin").HasRole("admin"), AnyRequest().Authenticated()))
-		if _, _ = handlerForTest(t, statelessCfg(), log); strings.Contains(buf.String(), "AnyRequest") {
+		if _, _ = handlerForTestWithOptions(t, statelessCfg(), log, WithRules(Match("/admin").HasRole("admin"), AnyRequest().Authenticated())); strings.Contains(buf.String(), "AnyRequest") {
 			t.Fatalf("unexpected warning: %q", buf.String())
 		}
 	})
 	t.Run("cookie domain", func(t *testing.T) {
 		log, buf := bufferLogger()
-		useOptions(t)
 		cfg := statelessCfg()
 		cfg.Cookie = &CookieSection{Name: "sid", Path: "/", Secure: true, HTTPOnly: true, SameSite: "lax", Domain: "example.com", Enabled: true}
 		cfg.AllowCookieWithoutCSRF = true
-		if _, _ = handlerForTest(t, cfg, log); !strings.Contains(buf.String(), "cookie domain is set") {
+		if _, _ = handlerForTestWithOptions(t, cfg, log); !strings.Contains(buf.String(), "cookie domain is set") {
 			t.Fatalf("missing cookie domain warning: %q", buf.String())
 		}
 	})
@@ -1498,17 +1495,6 @@ func TestLegacySessionWithoutCreatedAccepted(t *testing.T) {
 
 // ─── helpers ─────────────────────────────────────────────────────────────
 
-// useOptions подменяет глобальные опции auth (для юнит-тестов handler).
-func useOptions(t *testing.T, opts ...Option) {
-	t.Helper()
-	o := &options{overrides: map[string]any{}, disabled: map[string]bool{}}
-	for _, opt := range opts {
-		opt(o)
-	}
-	authOpts = o
-	t.Cleanup(func() { authOpts = nil })
-}
-
 // bufferLogger собирает вывод логгера для проверки предупреждений старта.
 func bufferLogger() (*slog.Logger, *bytes.Buffer) {
 	var buf bytes.Buffer
@@ -1517,15 +1503,19 @@ func bufferLogger() (*slog.Logger, *bytes.Buffer) {
 
 // handlerForTest создаёт handler напрямую, вне DI и роутера.
 func handlerForTest(t *testing.T, cfg *Section, log *slog.Logger) (*handler, Store) {
+	return handlerForTestWithOptions(t, cfg, log)
+}
+
+func handlerForTestWithOptions(t *testing.T, cfg *Section, log *slog.Logger, opts ...Option) (*handler, Store) {
 	t.Helper()
 	signer, err := NewSigner(cfg)
 	if err != nil {
 		t.Fatalf("signer: %v", err)
 	}
 	store := NewMemoryStore()
-	h, err := newHandler(cfg, signer, store, log)
+	h, err := newHandlerWithOptions(cfg, signer, store, log, buildOptions(opts))
 	if err != nil {
-		t.Fatalf("handler: %v", err)
+		t.Fatalf("newHandler: %v", err)
 	}
 	return h, store
 }

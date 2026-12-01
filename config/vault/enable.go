@@ -1,16 +1,21 @@
 package vault
 
 import (
-	"sync"
-
 	"github.com/baibeicha/flecta"
 )
 
-// enableOnce защищает от повторной регистрации при нескольких вызовах Enable.
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл vault (секция flecta.vault и *Client).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("vault")),
+		flecta.Of(New),
+	)
+}
 
 // Enable регистрирует в flecta секцию flecta.vault и компонент *Client.
-// Идемпотентен.
+// Идемпотентен до вызова flecta.ResetRegistry.
 //
 //	vault.Enable()
 //	app := flecta.New()
@@ -21,10 +26,5 @@ var enableOnce sync.Once
 // файл, профиль, flecta.Set. Конструктор — New: сборка приложения проверяет
 // секцию (addr и path обязательны, kv_version из {1, 2}), но в сеть не ходит.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("vault")),
-			flecta.Of(New),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }

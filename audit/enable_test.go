@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -18,16 +17,12 @@ import (
 	"github.com/baibeicha/flecta/web"
 )
 
-// resetAuditRegistry возвращает глобальный реестр flecta и страж Enable в
-// исходное состояние: тесты не должны зависеть друг от друга и от -count=2.
+// resetAuditRegistry возвращает глобальный реестр flecta в исходное состояние:
+// тесты не должны зависеть друг от друга и от -count=2.
 func resetAuditRegistry(t *testing.T) {
 	t.Helper()
-	reset := func() {
-		flecta.ResetRegistry()
-		enableOnce = sync.Once{}
-	}
-	reset()
-	t.Cleanup(reset)
+	flecta.ResetRegistry()
+	t.Cleanup(flecta.ResetRegistry)
 }
 
 func TestEnableBuild(t *testing.T) {

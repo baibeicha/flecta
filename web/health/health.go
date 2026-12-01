@@ -122,15 +122,20 @@ func (c *Controller) ready(ctx context.Context) (web.ResponseBody, error) {
 	return web.JSON(http.StatusOK, map[string]string{"status": "ok"}), nil
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл health-модуля (секция flecta.health,
+// *Registry и *Controller) без глобального состояния.
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("health")),
+		flecta.Of(NewRegistry),
+		flecta.Of(NewController),
+	)
+}
 
 // Enable регистрирует health-модуль: секцию flecta.health, реестр и роуты.
+// Идемпотентен до вызова flecta.ResetRegistry.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("health")),
-			flecta.Of(NewRegistry),
-			flecta.Of(NewController),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }

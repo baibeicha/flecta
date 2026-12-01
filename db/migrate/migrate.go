@@ -170,6 +170,13 @@ func New(fsys fs.FS, dir string, d *db.DB, log *slog.Logger, opts ...Option) (*M
 	return m, nil
 }
 
+// Module возвращает stateless-бандл *Migrator для передачи в flecta.New.
+func Module(fsys fs.FS, dir string) flecta.Component {
+	return flecta.Of(func(d *db.DB, log *slog.Logger) (*Migrator, error) {
+		return New(fsys, dir, d, log)
+	})
+}
+
 // Enable регистрирует *Migrator в графе flecta. Init мигратора вызывается
 // контейнером при Build; flecta/db должен быть зарегистрирован раньше
 // (db.Enable + драйвер, например db/sqlite).
@@ -177,9 +184,7 @@ func New(fsys fs.FS, dir string, d *db.DB, log *slog.Logger, opts ...Option) (*M
 // Enable следует вызывать один раз: повторная регистрация даст дубль
 // компонента *Migrator.
 func Enable(fsys fs.FS, dir string) {
-	flecta.Use(flecta.Of(func(d *db.DB, log *slog.Logger) (*Migrator, error) {
-		return New(fsys, dir, d, log)
-	}))
+	flecta.Use(Module(fsys, dir))
 }
 
 // Init применяет ещё не применённые миграции. Повторный вызов — no-op.

@@ -279,18 +279,21 @@ func clientIP(r *http.Request) string {
 	return "unknown"
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл модуля rate limit (секция flecta.ratelimit и *Limiter).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("ratelimit")),
+		flecta.Of(New),
+	)
+}
 
 // Enable регистрирует модуль: секцию flecta.ratelimit и *Limiter.
-// Идемпотентен.
+// Идемпотентен до вызова flecta.ResetRegistry.
 //
 // Секция вынесена на верхний уровень, а не в flecta.http.ratelimit:
 // strict-декодирование flecta.http не допускает незнакомых вложенных ключей.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("ratelimit")),
-			flecta.Of(New),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }

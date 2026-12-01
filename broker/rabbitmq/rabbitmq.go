@@ -701,16 +701,18 @@ func redactURL(raw string) string {
 	return u.String()
 }
 
-// enableOnce защищает от повторной регистрации при нескольких вызовах Enable.
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл rabbitmq (секция flecta.rabbitmq и *Broker).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("rabbitmq")),
+		flecta.Of(New),
+	)
+}
 
 // Enable регистрирует секцию flecta.rabbitmq и компонент *Broker в flecta.
-// Идемпотентен.
+// Идемпотентен до вызова flecta.ResetRegistry.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("rabbitmq")),
-			flecta.Of(New),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }

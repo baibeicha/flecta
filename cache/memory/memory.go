@@ -275,16 +275,18 @@ func observeOp(ctx context.Context, op, key string, start time.Time, err error) 
 	})
 }
 
-// enableOnce защищает от повторной регистрации при нескольких вызовах Enable.
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл cache/memory (секция flecta.cache.memory и *Cache).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("cache.memory")),
+		flecta.Of(func(cfg *Section) *Cache { return New(cfg) }),
+	)
+}
 
 // Enable регистрирует драйвер в flecta: секцию flecta.cache.memory и
-// компонент *Cache. Идемпотентен.
+// компонент *Cache. Идемпотентен до вызова flecta.ResetRegistry.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("cache.memory")),
-			flecta.Of(func(cfg *Section) *Cache { return New(cfg) }),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }

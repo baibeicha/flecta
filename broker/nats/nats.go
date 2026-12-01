@@ -751,19 +751,22 @@ func (b *Broker) HealthCheck(context.Context) error {
 	return nil
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл nats (секция flecta.nats и *Broker).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("nats")),
+		flecta.Of(func(ctx context.Context, cfg *Section) (*Broker, error) {
+			return New(ctx, cfg)
+		}),
+	)
+}
 
 // Enable регистрирует секцию flecta.nats и компонент *Broker в flecta.
-// Идемпотентен.
+// Идемпотентен до вызова flecta.ResetRegistry.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("nats")),
-			flecta.Of(func(ctx context.Context, cfg *Section) (*Broker, error) {
-				return New(ctx, cfg)
-			}),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }
 
 // validateMessage проверяет сообщение перед публикацией: subject, ключ и

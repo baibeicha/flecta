@@ -1,20 +1,22 @@
 package web
 
 import (
-	"sync"
-
 	"github.com/baibeicha/flecta"
 )
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл web-модуля (секция flecta.http и *Server)
+// для передачи в flecta.New/flecta.Run без глобального состояния.
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[HTTPSection](),
+		flecta.Of(NewServer),
+	)
+}
 
 // Enable регистрирует web-модуль: секцию flecta.http и HTTP-сервер.
-// Идемпотентен; вызывается приложением после импорта пакета.
+// Идемпотентен до вызова flecta.ResetRegistry; вызывается приложением после импорта пакета.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[HTTPSection](),
-			flecta.Of(NewServer),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }

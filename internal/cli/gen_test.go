@@ -93,7 +93,7 @@ func TestGenModule(t *testing.T) {
 			t.Errorf("widget.go: type %s is missing", name)
 		}
 	}
-	for _, name := range []string{"Enable", "New", "Config"} {
+	for _, name := range []string{"Bundle", "Enable", "New", "Config"} {
 		if !hasFunc(source, name) {
 			t.Errorf("widget.go: func %s is missing", name)
 		}
@@ -102,7 +102,7 @@ func TestGenModule(t *testing.T) {
 	for _, want := range []string{
 		"flecta.Config[Section](flecta.Path(\"widget\"))",
 		"flecta.Of(New)",
-		"sync.Once",
+		"flecta.UseOnce",
 		"json:\"enabled\"",
 	} {
 		if !strings.Contains(body, want) {

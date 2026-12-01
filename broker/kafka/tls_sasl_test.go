@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -262,12 +261,8 @@ func TestSASLDefaults(t *testing.T) {
 // через DI до секции брокера и превращаются в опции соединения. Живой Kafka не
 // нужен: клиент подключается лениво.
 func TestConfigTLSAndSASL(t *testing.T) {
-	reset := func() {
-		flecta.ResetRegistry()
-		enableOnce = sync.Once{}
-	}
-	reset()
-	t.Cleanup(reset)
+	flecta.ResetRegistry()
+	t.Cleanup(flecta.ResetRegistry)
 	Enable()
 
 	path := filepath.Join(t.TempDir(), "config.json")

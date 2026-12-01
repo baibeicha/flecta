@@ -1,8 +1,6 @@
 package flags
 
 import (
-	"sync"
-
 	"github.com/baibeicha/flecta"
 )
 
@@ -13,23 +11,26 @@ type Section struct {
 	Values map[string]any `json:"values"`
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл flags (секция flecta.flags и *Flags).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("flags")),
+		flecta.Of(func(cfg *Section) *Flags {
+			if cfg == nil {
+				return New()
+			}
+			return New(NewConfig(cfg.Values))
+		}),
+	)
+}
 
 // Enable регистрирует flags в flecta: секцию flecta.flags и *Flags, собранный
-// из её values. Идемпотентен — повторные вызовы ничего не делают.
+// из её values. Идемпотентен до вызова flecta.ResetRegistry.
 //
 // В собранный Flags попадает только конфиг: окружение подключается вручную —
 // New(NewEnv(""), NewConfig(values)) или своим провайдером.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("flags")),
-			flecta.Of(func(cfg *Section) *Flags {
-				if cfg == nil {
-					return New()
-				}
-				return New(NewConfig(cfg.Values))
-			}),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }

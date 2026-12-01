@@ -56,6 +56,12 @@ type middlewareAfterAuth interface {
 	MiddlewareAfterAuth() bool
 }
 
+// middlewareID — необязательный идентификатор провайдера (например, MWAuth),
+// позволяющий модулям встраиваться в именованный слот без глобального реестра.
+type middlewareID interface {
+	MiddlewareID() string
+}
+
 // Recover превращает панику хендлера в 500.
 func Recover() Middleware {
 	return func(next http.Handler) http.Handler {

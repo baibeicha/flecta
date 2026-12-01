@@ -15,13 +15,18 @@ import (
 
 // Controller — встроенные auth-роуты.
 type Controller struct {
-	cfg *Section
-	h   *handler
-	enc password.Encoder
+	cfg  *Section
+	h    *handler
+	enc  password.Encoder
+	opts *options
 }
 
 func newController(cfg *Section, h *handler, enc password.Encoder) *Controller {
-	return &Controller{cfg: normalize(cfg), h: h, enc: enc}
+	return newControllerWithOptions(cfg, h, enc, nil)
+}
+
+func newControllerWithOptions(cfg *Section, h *handler, enc password.Encoder, opts *options) *Controller {
+	return &Controller{cfg: normalize(cfg), h: h, enc: enc, opts: opts}
 }
 
 // Encoder возвращает энкодер паролей (для приложения).
@@ -64,12 +69,12 @@ func (c *Controller) Routes(r *web.Router) {
 		if item.path == "" {
 			continue
 		}
-		if authOpts != nil && authOpts.disabled[item.name] {
+		if c.opts != nil && c.opts.disabled[item.name] {
 			continue
 		}
 		h := item.def
-		if authOpts != nil {
-			if o, ok := authOpts.overrides[item.name]; ok {
+		if c.opts != nil {
+			if o, ok := c.opts.overrides[item.name]; ok {
 				h = o
 			}
 		}
@@ -111,10 +116,10 @@ type csrfResponse struct {
 }
 
 func (c *Controller) login(ctx context.Context, in *loginIn) (web.ResponseBody, error) {
-	if authOpts == nil || authOpts.authenticate == nil {
+	if c.opts == nil || c.opts.authenticate == nil {
 		return web.ResponseBody{}, web.StatusError(http.StatusNotImplemented, "login is not configured")
 	}
-	p, err := authOpts.authenticate(ctx, in.Body)
+	p, err := c.opts.authenticate(ctx, in.Body)
 	if err != nil || p == nil {
 		return web.ResponseBody{}, web.Unauthorized("invalid credentials")
 	}

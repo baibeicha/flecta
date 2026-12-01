@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/baibeicha/flecta"
@@ -496,33 +495,49 @@ func WithoutRoute(name string) Option {
 // WithRules задаёт Spring-стиль правила доступа.
 func WithRules(r ...Rule) Option { return func(o *options) { o.rules = append(o.rules, r...) } }
 
-var (
-	enableOnce sync.Once
-	authOpts   *options
-)
+type moduleKey struct{}
+
+func buildOptions(opts []Option) *options {
+	o := &options{
+		overrides: map[string]any{},
+		disabled:  map[string]bool{},
+	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(o)
+		}
+	}
+	return o
+}
+
+// authMiddlewareProvider встраивает Middleware auth в слот web.MWAuth без
+// глобальной регистрации в web.RegisterMiddleware.
+type authMiddlewareProvider struct{}
+
+func (authMiddlewareProvider) Middleware() web.Middleware { return Middleware() }
+func (authMiddlewareProvider) MiddlewareID() string       { return web.MWAuth }
+
+// Module возвращает stateless-бандл auth-модуля (секция flecta.auth, signer,
+// store, scoped Authorization, auth-middleware и встроенные роуты) без
+// глобального состояния.
+func Module(opts ...Option) flecta.Component {
+	o := buildOptions(opts)
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("auth")),
+		flecta.Value(o, flecta.Private()),
+		flecta.Of(NewSigner),
+		flecta.Of(newStoreWithOptions),
+		flecta.Of(newEncoderWithOptions),
+		flecta.Of(newHandlerWithOptions),
+		flecta.Of(newAuthorization, flecta.Scoped()),
+		flecta.Of(newControllerWithOptions),
+		flecta.Value(authMiddlewareProvider{}),
+	)
+}
 
 // Enable регистрирует auth-модуль: секцию flecta.auth, signer, store,
 // scoped Authorization, auth-middleware и встроенные роуты.
+// Идемпотентен до вызова flecta.ResetRegistry.
 func Enable(opts ...Option) {
-	enableOnce.Do(func() {
-		o := &options{
-			overrides: map[string]any{},
-			disabled:  map[string]bool{},
-		}
-		for _, opt := range opts {
-			opt(o)
-		}
-		authOpts = o
-
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("auth")),
-			flecta.Of(NewSigner),
-			flecta.Of(NewStore),
-			flecta.Of(NewEncoder),
-			flecta.Of(newHandler),
-			flecta.Of(newAuthorization, flecta.Scoped()),
-			flecta.Of(newController),
-		)
-		web.RegisterMiddleware(web.MWAuth, Middleware(), web.After(web.MWScope))
-	})
+	flecta.UseOnce(moduleKey{}, Module(opts...))
 }

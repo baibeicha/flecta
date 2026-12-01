@@ -74,6 +74,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/baibeicha/flecta"
@@ -1032,24 +1033,49 @@ func (e *Endpoint) allowed(r *http.Request) bool {
 	return false
 }
 
-var enableOnce sync.Once
+var (
+	obsOnce   sync.Once
+	activeReg atomic.Pointer[Registry]
+)
+
+type moduleKey struct{}
+
+func ensureObservers() {
+	obsOnce.Do(func() {
+		db.RegisterObserver(dbObserver{})
+		cache.RegisterObserver(cacheObserver{})
+		httpc.RegisterObserver(httpcObserver{})
+		broker.RegisterObserver(brokerObserver{})
+	})
+}
+
+func currentRegistry(r *Registry) *Registry {
+	if r != nil {
+		return r
+	}
+	return activeReg.Load()
+}
+
+// Module возвращает stateless-бандл модуля метрик (секция flecta.metrics,
+// *Registry, *Endpoint) без глобального реестра компонентов.
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("metrics")),
+		flecta.Of(func() *Registry {
+			reg := NewRegistry()
+			activeReg.Store(reg)
+			ensureObservers()
+			return reg
+		}),
+		flecta.Of(New),
+	)
+}
 
 // Enable регистрирует модуль: секцию flecta.metrics, реестр *Registry,
 // endpoint *Endpoint и подключает реестр как db.Observer, cache.Observer,
-// httpc.Observer и broker.Observer. Идемпотентен.
+// httpc.Observer и broker.Observer. Идемпотентен до flecta.ResetRegistry.
 func Enable() {
-	enableOnce.Do(func() {
-		reg := NewRegistry()
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("metrics")),
-			flecta.Of(func() *Registry { return reg }),
-			flecta.Of(New),
-		)
-		db.RegisterObserver(dbObserver{reg: reg})
-		cache.RegisterObserver(cacheObserver{reg: reg})
-		httpc.RegisterObserver(httpcObserver{reg: reg})
-		broker.RegisterObserver(brokerObserver{reg: reg})
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }
 
 // brokerObserver адаптирует Registry к broker.Observer.
@@ -1060,7 +1086,7 @@ type brokerObserver struct {
 // Observe реализует broker.Observer: счётчик операций по result и histogram
 // длительности.
 func (o brokerObserver) Observe(ctx context.Context, ev broker.Event) {
-	reg := o.reg
+	reg := currentRegistry(o.reg)
 	if reg == nil {
 		return
 	}
@@ -1088,7 +1114,7 @@ type httpcObserver struct {
 
 // Observe реализует httpc.Observer.
 func (o httpcObserver) Observe(ctx context.Context, ev httpc.Event) {
-	reg := o.reg
+	reg := currentRegistry(o.reg)
 	if reg == nil {
 		return
 	}
@@ -1115,7 +1141,7 @@ type cacheObserver struct {
 
 // Observe реализует cache.Observer.
 func (o cacheObserver) Observe(ctx context.Context, ev cache.Event) {
-	reg := o.reg
+	reg := currentRegistry(o.reg)
 	if reg == nil {
 		return
 	}
@@ -1146,7 +1172,7 @@ type dbObserver struct {
 
 // Observe реализует db.Observer: латентность и ошибки запросов.
 func (o dbObserver) Observe(ctx context.Context, ev db.Event) {
-	reg := o.reg
+	reg := currentRegistry(o.reg)
 	if reg == nil {
 		return
 	}

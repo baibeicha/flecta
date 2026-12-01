@@ -3,7 +3,6 @@ package audit
 import (
 	"errors"
 	"net/http"
-	"sync"
 
 	"github.com/baibeicha/flecta"
 	"github.com/baibeicha/flecta/broker"
@@ -26,11 +25,21 @@ type Section struct {
 	SkipPaths []string `json:"skip_paths"`
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл модуля аудита (секция flecta.audit, *Logger и
+// middlewareProvider) для передачи в flecta.New без глобального состояния.
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("audit")),
+		flecta.Of(newLogger),
+		flecta.Of(newMiddlewareProvider),
+	)
+}
 
 // Enable регистрирует модуль в приложении: секцию конфига flecta.audit,
 // *Logger и middleware, который web.Server подхватывает автоматически
-// (web.MiddlewareProvider). Идемпотентен — повторный вызов ничего не меняет.
+// (web.MiddlewareProvider). Идемпотентен до вызова flecta.ResetRegistry.
 //
 // Sink берётся из графа: приложение регистрирует свой приёмник как компонент
 // (например, flecta.Value[Sink](audit.NewSlogSink(logger))). Если явных Sink
@@ -46,13 +55,7 @@ var enableOnce sync.Once
 //
 // Пакет не импортирует auth: приложение само решает, откуда брать актора.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("audit")),
-			flecta.Of(newLogger),
-			flecta.Of(newMiddlewareProvider),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }
 
 // newLogger собирает Logger из приёмников графа.

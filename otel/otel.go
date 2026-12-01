@@ -717,10 +717,22 @@ func traceExporterOptions(ep endpointConfig) []otlptracehttp.Option {
 	return opts
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл otel (секция flecta.otel и *Telemetry).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("otel")),
+		// Обёртка: DI не поддерживает вариативные конструкторы, а New
+		// принимает опции.
+		flecta.Of(func(ctx context.Context, cfg *Section) (*Telemetry, error) {
+			return New(ctx, cfg)
+		}),
+	)
+}
 
 // Enable регистрирует модуль в приложении: секцию конфига flecta.otel и
-// компонент *Telemetry. Идемпотентен — повторный вызов ничего не добавляет.
+// компонент *Telemetry. Идемпотентен до вызова flecta.ResetRegistry.
 //
 // Middleware серверных spans ставится в глобальную цепочку web.Server
 // автоматически (web.MiddlewareProvider). Наблюдатели DB, кэша и HTTP-клиента
@@ -728,14 +740,5 @@ var enableOnce sync.Once
 // Провайдеры логов и метрик создаются там же, если заданы Endpoint, Logs и
 // Metrics; в конфигурации оба флага включены по умолчанию (default:"true").
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("otel")),
-			// Обёртка: DI не поддерживает вариативные конструкторы, а New
-			// принимает опции.
-			flecta.Of(func(ctx context.Context, cfg *Section) (*Telemetry, error) {
-				return New(ctx, cfg)
-			}),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }

@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"sync"
 	"testing"
 	"time"
 
@@ -336,12 +335,8 @@ func TestEnableIdempotent(t *testing.T) {
 	// Тест живёт в глобальном реестре flecta, поэтому возвращает его и
 	// страж Enable в исходное состояние: иначе повторный запуск (-count=2)
 	// не зарегистрирует компоненты заново.
-	reset := func() {
-		flecta.ResetRegistry()
-		enableOnce = sync.Once{}
-	}
-	reset()
-	t.Cleanup(reset)
+	flecta.ResetRegistry()
+	t.Cleanup(flecta.ResetRegistry)
 
 	Enable()
 	Enable() // повторная регистрация дала бы дубликат при Build

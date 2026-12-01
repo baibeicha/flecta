@@ -892,18 +892,20 @@ func trustedAttempt(raw string, maxRetries int, topic string) int {
 	return n
 }
 
-// enableOnce защищает от повторной регистрации при нескольких вызовах Enable.
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл kafka (секция flecta.kafka и *Broker).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("kafka")),
+		flecta.Of(newFromSection),
+	)
+}
 
 // Enable регистрирует секцию flecta.kafka и компонент *Broker в flecta.
-// Идемпотентен.
+// Идемпотентен до вызова flecta.ResetRegistry.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("kafka")),
-			flecta.Of(newFromSection),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }
 
 // newFromSection создаёт брокера по секции flecta.kafka. Нужен, потому что

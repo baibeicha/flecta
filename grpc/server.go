@@ -101,25 +101,28 @@ func NewServerWithOptions(c *di.Container, cfg *Section, l *slog.Logger, opts ..
 	}
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл grpc (секция flecta.grpc, *Server и *Manager).
+func Module(opts ...Option) flecta.Component {
+	constructor := any(NewServer)
+	if len(opts) > 0 {
+		constructor = func(c *di.Container, cfg *Section, l *slog.Logger) *Server {
+			return NewServerWithOptions(c, cfg, l, opts...)
+		}
+	}
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("grpc")),
+		flecta.Of(constructor),
+		flecta.Of(NewManager),
+	)
+}
 
 // Enable регистрирует модуль в flecta: секцию flecta.grpc, *Server и
-// *Manager. Идемпотентен; opts (например, WithVerifier) применяются при
-// первом вызове, до сборки приложения.
+// *Manager. Идемпотентен до вызова flecta.ResetRegistry; opts (например,
+// WithVerifier) применяются при первом вызове.
 func Enable(opts ...Option) {
-	enableOnce.Do(func() {
-		constructor := any(NewServer)
-		if len(opts) > 0 {
-			constructor = func(c *di.Container, cfg *Section, l *slog.Logger) *Server {
-				return NewServerWithOptions(c, cfg, l, opts...)
-			}
-		}
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("grpc")),
-			flecta.Of(constructor),
-			flecta.Of(NewManager),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module(opts...))
 }
 
 // Init поднимает listener и запускает Serve в фоне. Сервисы (Routable,

@@ -10,7 +10,6 @@ import (
 	"net/netip"
 	"net/url"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -317,20 +316,25 @@ func NewProvider(ctx context.Context, cfg *Section) (*Provider, error) {
 	return p, nil
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл OIDC-модуля (секция flecta.oidc, провайдер,
+// StateStore, Service и Controller) без глобального состояния.
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("oidc")),
+		flecta.Of(NewProvider),
+		flecta.Of(NewMemoryStateStore, flecta.As[StateStore]()),
+		flecta.Of(NewService),
+		flecta.Of(NewControllerWithStateStore),
+	)
+}
 
 // Enable регистрирует OIDC-модуль: секцию flecta.oidc, провайдера,
 // resource-server middleware и роуты входа.
+// Идемпотентен до вызова flecta.ResetRegistry.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("oidc")),
-			flecta.Of(NewProvider),
-			flecta.Of(NewMemoryStateStore, flecta.As[StateStore]()),
-			flecta.Of(NewService),
-			flecta.Of(NewControllerWithStateStore),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }
 
 // AuthSection возвращает секцию auth (для проверки режима).

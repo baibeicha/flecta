@@ -42,7 +42,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/baibeicha/flecta"
@@ -346,18 +345,21 @@ func addVary(h http.Header, value string) {
 	h.Add("Vary", value)
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл CORS-модуля (секция flecta.cors и *CORS).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("cors")),
+		flecta.Of(New),
+	)
+}
 
 // Enable регистрирует CORS-модуль: секцию flecta.cors и компонент *CORS.
-// Идемпотентен; вызывается приложением после импорта пакета.
+// Идемпотентен до вызова flecta.ResetRegistry; вызывается приложением после импорта пакета.
 //
 // Секция вынесена на верхний уровень (flecta.cors), а не в flecta.http.cors:
 // strict-декодирование flecta.http не допускает незнакомых вложенных ключей.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("cors")),
-			flecta.Of(New),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }

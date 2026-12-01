@@ -180,10 +180,14 @@ func RegisterStore(name string, f StoreFactory) {
 	storeFactories[strings.ToLower(name)] = f
 }
 
-// NewStore создаёт store по конфигу (или из WithStore).
+// NewStore создаёт store по конфигу.
 func NewStore(cfg *Section) (Store, error) {
-	if authOpts != nil && authOpts.store != nil {
-		return authOpts.store, nil
+	return newStoreWithOptions(cfg, nil)
+}
+
+func newStoreWithOptions(cfg *Section, opts *options) (Store, error) {
+	if opts != nil && opts.store != nil {
+		return opts.store, nil
 	}
 	kind := "memory"
 	if cfg != nil && cfg.Store != nil && cfg.Store.Type != "" {
@@ -302,8 +306,12 @@ func readMaterial(inline, file string) ([]byte, error) {
 
 // NewEncoder создаёт энкодер паролей из секции.
 func NewEncoder(cfg *Section) (password.Encoder, error) {
-	if authOpts != nil && authOpts.encoder != nil {
-		return authOpts.encoder, nil
+	return newEncoderWithOptions(cfg, nil)
+}
+
+func newEncoderWithOptions(cfg *Section, opts *options) (password.Encoder, error) {
+	if opts != nil && opts.encoder != nil {
+		return opts.encoder, nil
 	}
 	p := &PasswordSection{}
 	if cfg != nil && cfg.Password != nil {

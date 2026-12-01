@@ -402,9 +402,21 @@ func (s *Server) registerMiddlewareProviders() {
 	}
 	var providers []MiddlewareProvider
 	for _, inst := range s.container.All() {
-		if mp, ok := inst.(MiddlewareProvider); ok {
-			providers = append(providers, mp)
+		mp, ok := inst.(MiddlewareProvider)
+		if !ok {
+			continue
 		}
+		if idProv, ok := mp.(middlewareID); ok && idProv.MiddlewareID() == MWAuth {
+			if !s.router.HasMiddleware(MWAuth) {
+				if s.router.HasMiddleware(MWScope) {
+					s.router.RegisterMiddlewareAfter(MWScope, MWAuth, mp.Middleware())
+				} else {
+					s.router.RegisterMiddleware(MWAuth, mp.Middleware())
+				}
+			}
+			continue
+		}
+		providers = append(providers, mp)
 	}
 	sort.SliceStable(providers, func(i, j int) bool {
 		return providerPriority(providers[i]) < providerPriority(providers[j])

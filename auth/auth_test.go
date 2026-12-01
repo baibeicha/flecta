@@ -43,12 +43,7 @@ const testSecret = "0123456789abcdef0123456789abcdef"
 func newStack(t *testing.T, cfg *Section, opts ...Option) http.Handler {
 	t.Helper()
 
-	o := &options{overrides: map[string]any{}, disabled: map[string]bool{}}
-	for _, opt := range opts {
-		opt(o)
-	}
-	authOpts = o
-	t.Cleanup(func() { authOpts = nil })
+	o := buildOptions(opts)
 
 	c := di.New()
 	provide := func(p di.Provider) {
@@ -58,13 +53,14 @@ func newStack(t *testing.T, cfg *Section, opts ...Option) http.Handler {
 		}
 	}
 	provide(di.Provider{Value: cfg})
+	provide(di.Provider{Value: o})
 	provide(di.Provider{Value: slog.New(slog.DiscardHandler)})
 	provide(di.Provider{Ctor: NewSigner})
-	provide(di.Provider{Ctor: NewStore})
-	provide(di.Provider{Ctor: NewEncoder})
-	provide(di.Provider{Ctor: newHandler})
+	provide(di.Provider{Ctor: newStoreWithOptions})
+	provide(di.Provider{Ctor: newEncoderWithOptions})
+	provide(di.Provider{Ctor: newHandlerWithOptions})
 	provide(di.Provider{Ctor: newAuthorization, Scoped: true})
-	provide(di.Provider{Ctor: newController})
+	provide(di.Provider{Ctor: newControllerWithOptions})
 
 	if err := c.Build(context.Background()); err != nil {
 		t.Fatalf("build: %v", err)

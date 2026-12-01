@@ -21,7 +21,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"golang.org/x/oauth2"
@@ -518,15 +517,19 @@ func oauth2Context(ctx context.Context, client *http.Client) context.Context {
 	return context.WithValue(ctx, oauth2.HTTPClient, client)
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл github (секция flecta.github и *Controller).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("github")),
+		flecta.Of(NewController),
+	)
+}
 
 // Enable регистрирует GitHub-модуль: секцию flecta.github и контроллер роутов.
 // Для работы должны быть подключены web.Enable и auth.Enable (stateful).
+// Идемпотентен до вызова flecta.ResetRegistry.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("github")),
-			flecta.Of(NewController),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }

@@ -29,7 +29,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/baibeicha/flecta"
@@ -206,10 +205,19 @@ func secretMatches(hash, secret string) bool {
 	return subtleConstantTimeCompare(got[:], want)
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл apikey (секция flecta.apikey, *MemoryStore и *Authenticator).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("apikey")),
+		flecta.Of(NewMemoryStore),
+		flecta.Of(New),
+	)
+}
 
 // Enable регистрирует модуль: секцию flecta.apikey, in-memory Store по
-// умолчанию и *Authenticator. Идемпотентен.
+// умолчанию и *Authenticator. Идемпотентен до вызова flecta.ResetRegistry.
 //
 // *Authenticator реализует web.MiddlewareProvider, поэтому web.Server сам
 // ставит его middleware в цепочку перед auth. Для собственного хранилища
@@ -217,11 +225,5 @@ var enableOnce sync.Once
 // приложение без Enable, вызвав flecta.Config[Section], flecta.Of(store) и
 // flecta.Of(New).
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("apikey")),
-			flecta.Of(NewMemoryStore),
-			flecta.Of(New),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }

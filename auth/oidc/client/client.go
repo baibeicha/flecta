@@ -532,17 +532,20 @@ func (t *errorTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, t.err
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл oauthclients (секция flecta.oauthclients и *Clients).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("oauthclients")),
+		flecta.Of(newDefault),
+	)
+}
 
 // Enable регистрирует секцию flecta.oauthclients и компонент *Clients.
-// Идемпотентен; вызывается приложением после импорта пакета.
+// Идемпотентен до вызова flecta.ResetRegistry; вызывается приложением после импорта пакета.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("oauthclients")),
-			flecta.Of(newDefault),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }
 
 // newDefault — конструктор без опций для DI: контейнер flecta не поддерживает

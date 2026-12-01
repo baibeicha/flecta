@@ -1,16 +1,21 @@
 package consul
 
 import (
-	"sync"
-
 	"github.com/baibeicha/flecta"
 )
 
-// enableOnce защищает от повторной регистрации при нескольких вызовах Enable.
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл consul (секция flecta.consul и *Client).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("consul")),
+		flecta.Of(New),
+	)
+}
 
 // Enable регистрирует в flecta секцию flecta.consul и компонент *Client.
-// Идемпотентен.
+// Идемпотентен до вызова flecta.ResetRegistry.
 //
 //	consul.Enable()
 //	app := flecta.New()
@@ -21,10 +26,5 @@ var enableOnce sync.Once
 // файл, профиль, flecta.Set. Конструктор — New: сборка приложения проверяет
 // адрес, но в сеть не ходит.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("consul")),
-			flecta.Of(New),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }

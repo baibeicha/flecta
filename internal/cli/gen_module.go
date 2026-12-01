@@ -201,7 +201,6 @@ package {{NAME}}
 const moduleSourceFile = `package {{NAME}}
 
 import (
-	"sync"
 	"time"
 
 	"github.com/baibeicha/flecta"
@@ -216,17 +215,20 @@ type Section struct {
 	Timeout time.Duration {{BT}}json:"timeout" default:"0s"{{BT}}
 }
 
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Bundle возвращает stateless-бандл модуля (секция flecta.{{NAME}} и *Module).
+func Bundle() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("{{NAME}}")),
+		flecta.Of(New),
+	)
+}
 
 // Enable регистрирует модуль: секцию flecta.{{NAME}} и компонент *Module.
-// Идемпотентен: повторный вызов ничего не меняет.
+// Идемпотентен до вызова flecta.ResetRegistry.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("{{NAME}}")),
-			flecta.Of(New),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Bundle())
 }
 
 // Module — компонент модуля; создаётся после загрузки конфига.
