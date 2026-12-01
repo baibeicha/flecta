@@ -19,6 +19,8 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
+	"sync"
 	"time"
 
 	"github.com/baibeicha/flecta/auth"
@@ -85,10 +87,29 @@ func WithTTL(ttl time.Duration) Option {
 // Store — Redis-хранилище сессий: одна JSON-запись на сессию плюс индекс
 // subject → сессии.
 type Store struct {
-	client Client
-	prefix string
-	ttl    time.Duration
+	client      Client
+	prefix      string
+	ttl         time.Duration
+	ownedClient io.Closer
+	closeOnce   sync.Once
+	closeErr    error
 }
+
+// Close закрывает внутренний клиент Redis, если он был создан через DI/фабрику.
+func (s *Store) Close() error {
+	if s == nil {
+		return nil
+	}
+	s.closeOnce.Do(func() {
+		if s.ownedClient != nil {
+			s.closeErr = s.ownedClient.Close()
+		}
+	})
+	return s.closeErr
+}
+
+// Shutdown закрывает внутренний клиент Redis при остановке DI-контейнера.
+func (s *Store) Shutdown(context.Context) error { return s.Close() }
 
 // Store реализует auth.Store и auth.SubjectStore.
 var (
@@ -297,5 +318,7 @@ func newFromSection(cfg *auth.Section) (auth.Store, error) {
 		return nil, fmt.Errorf("auth/storeredis: ping %s: %w", opts.Addr, err)
 	}
 
-	return New(client, WithPrefix(rc.Prefix), WithTTL(rc.TTL)), nil
+	s := New(client, WithPrefix(rc.Prefix), WithTTL(rc.TTL))
+	s.ownedClient = client
+	return s, nil
 }

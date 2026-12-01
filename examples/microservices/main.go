@@ -76,29 +76,10 @@ func enableModules() {
 	otel.Enable()
 }
 
-// components возвращает компоненты приложения: memory broker как брокер
-// по умолчанию, закрытие пула БД и демонстрационный контроллер.
 func components() []any {
 	return []any{
 		flecta.Config[DemoSection](),
 		flecta.Value(broker.NewMemory()),
-		flecta.Of(newDBCloser),
 		flecta.Of(NewDemo),
 	}
 }
-
-// dbCloser закрывает пул соединений при остановке приложения.
-//
-// flecta/db отдаёт *db.DB как компонент графа, но не реализует Shutdown-хук
-// (у пула есть только Close), поэтому приложение регистрирует замыкающий
-// компонент само. Он объявлен до Demo: DI вызывает Shutdown в обратном
-// топологическом порядке, поэтому пул закроется последним — уже после того,
-// как Demo остановит outbox.
-type dbCloser struct {
-	db *db.DB
-}
-
-func newDBCloser(d *db.DB) *dbCloser { return &dbCloser{db: d} }
-
-// Shutdown реализует lifecycle-хук DI.
-func (c *dbCloser) Shutdown(context.Context) error { return c.db.Close() }

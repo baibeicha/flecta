@@ -110,6 +110,9 @@ func (m *Manager) Health(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
+// Shutdown закрывает все соединения при остановке DI-контейнера.
+func (m *Manager) Shutdown(context.Context) error { return m.Close() }
+
 // Close закрывает все соединения (идемпотентно).
 func (m *Manager) Close() error {
 	m.mu.Lock()

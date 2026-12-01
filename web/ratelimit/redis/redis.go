@@ -54,6 +54,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
 	"strconv"
@@ -172,16 +173,35 @@ type Section struct {
 // После создания Limiter неизменяем и безопасен для конкурентного
 // использования.
 type Limiter struct {
-	client     redis.Scripter
-	prefix     string
-	rps        float64
-	burst      int
-	keyBy      string
-	skip       map[string]struct{}
-	ttl        time.Duration
-	now        func() time.Time
-	failClosed bool
+	client      redis.Scripter
+	prefix      string
+	rps         float64
+	burst       int
+	keyBy       string
+	skip        map[string]struct{}
+	ttl         time.Duration
+	now         func() time.Time
+	failClosed  bool
+	ownedClient io.Closer
+	closeOnce   sync.Once
+	closeErr    error
 }
+
+// Close закрывает внутренний клиент Redis, если он был создан через Enable/DI.
+func (l *Limiter) Close() error {
+	if l == nil {
+		return nil
+	}
+	l.closeOnce.Do(func() {
+		if l.ownedClient != nil {
+			l.closeErr = l.ownedClient.Close()
+		}
+	})
+	return l.closeErr
+}
+
+// Shutdown закрывает внутренний клиент Redis при остановке DI-контейнера.
+func (l *Limiter) Shutdown(context.Context) error { return l.Close() }
 
 // MiddlewareProvider гарантирует, что сервер поставит middleware лимитера в
 // глобальную цепочку автоматически.
@@ -465,21 +485,23 @@ func Connect(ctx context.Context, cfg *Section) (*redis.Client, error) {
 	return client, nil
 }
 
-// enableOnce защищает от повторной регистрации при нескольких вызовах Enable.
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл ratelimit/redis (секция flecta.ratelimit.redis и *Limiter).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("ratelimit.redis")),
+		flecta.Of(newFromSection),
+	)
+}
 
 // Enable регистрирует секцию flecta.ratelimit.redis и компонент *Limiter в
-// flecta. Идемпотентен.
+// flecta. Идемпотентен до вызова flecta.ResetRegistry.
 //
 // Секция не вложена в flecta.http.ratelimit: strict-декодирование flecta.http
 // не допускает незнакомых вложенных ключей.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("ratelimit.redis")),
-			flecta.Of(newFromSection),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }
 
 // newFromSection создаёт лимитер по секции flecta.ratelimit.redis: подключается
@@ -494,5 +516,6 @@ func newFromSection(ctx context.Context, cfg *Section) (*Limiter, error) {
 		_ = client.Close()
 		return nil, err
 	}
+	l.ownedClient = client
 	return l, nil
 }

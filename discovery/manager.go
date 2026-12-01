@@ -187,6 +187,9 @@ func (m *Manager) Watch(service string) {
 	}
 }
 
+// Shutdown останавливает фоновое обновление при остановке DI-контейнера.
+func (m *Manager) Shutdown(context.Context) error { return m.Close() }
+
 // Close останавливает фоновое обновление и ждёт завершения его горутины.
 // Идемпотентен: повторные вызовы возвращают nil.
 func (m *Manager) Close() error {

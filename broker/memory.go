@@ -170,6 +170,9 @@ func (m *Memory) Subscribe(ctx context.Context, topic, group string, h Handler, 
 	return sub, nil
 }
 
+// Shutdown закрывает брокер при остановке DI-контейнера.
+func (m *Memory) Shutdown(ctx context.Context) error { return m.Close(ctx) }
+
 // Close закрывает брокер и все подписки.
 func (m *Memory) Close(context.Context) error {
 	if !m.closed.CompareAndSwap(false, true) {

@@ -981,6 +981,9 @@ func (o *Outbox) Init(context.Context) error { return o.Start() }
 // Close останавливает outbox при остановке приложения.
 func (o *Outbox) Close() error { return o.Stop(context.Background()) }
 
+// Shutdown останавливает outbox при остановке DI-контейнера.
+func (o *Outbox) Shutdown(ctx context.Context) error { return o.Stop(ctx) }
+
 type entry struct {
 	ID       int64  `db:"id"`
 	Topic    string `db:"topic"`

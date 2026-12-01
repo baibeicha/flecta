@@ -149,6 +149,9 @@ func (d *DB) Health(ctx context.Context) error {
 	return nil
 }
 
+// Shutdown отключает клиент при остановке DI-контейнера.
+func (d *DB) Shutdown(ctx context.Context) error { return d.Close(ctx) }
+
 // Close отключает клиент. Идемпотентен: повторные вызовы возвращают тот же
 // результат, что и первый.
 func (d *DB) Close(ctx context.Context) error {
@@ -166,17 +169,20 @@ func (d *DB) Close(ctx context.Context) error {
 	return d.closeErr
 }
 
-// enableOnce защищает от повторной регистрации при нескольких вызовах Enable.
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл mongo (секция flecta.mongo и *DB).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("mongo")),
+		flecta.Of(New),
+	)
+}
 
 // Enable регистрирует секцию flecta.mongo и компонент *DB в flecta.
+// Идемпотентен до вызова flecta.ResetRegistry.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("mongo")),
-			flecta.Of(New),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }
 
 // ctxOrBackground подставляет context.Background для nil-контекста: методы

@@ -288,6 +288,9 @@ func (st *stream) backlog(lastID string) []Event {
 	return missed
 }
 
+// Shutdown закрывает брокер при остановке DI-контейнера.
+func (b *Broker) Shutdown(context.Context) error { return b.Close() }
+
 // Close закрывает брокер: активные потоки завершаются (их подписки
 // закрываются), история очищается, Publish становится no-op, а Handler
 // возвращает ErrClosed. Повторный вызов безопасен и возвращает nil.

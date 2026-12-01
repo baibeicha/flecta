@@ -335,6 +335,9 @@ func (h *Hub) Count(room string) int {
 	return len(h.rooms[room])
 }
 
+// Shutdown закрывает хаб при остановке DI-контейнера.
+func (h *Hub) Shutdown(context.Context) error { return h.Close() }
+
 // Close закрывает хаб: новые соединения не принимаются, комнаты очищаются, а
 // все активные клиенты отключаются. Повторный вызов безопасен и возвращает nil.
 func (h *Hub) Close() error {

@@ -46,6 +46,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"sync"
 	"time"
@@ -120,10 +121,29 @@ func WithTTL(ttl time.Duration) Option {
 
 // Cache — Redis-реализация cache.Cache.
 type Cache struct {
-	client Client
-	prefix string
-	ttl    time.Duration
+	client      Client
+	prefix      string
+	ttl         time.Duration
+	ownedClient io.Closer
+	closeOnce   sync.Once
+	closeErr    error
 }
+
+// Close закрывает внутренний клиент Redis, если он был создан через Enable/DI.
+func (c *Cache) Close() error {
+	if c == nil {
+		return nil
+	}
+	c.closeOnce.Do(func() {
+		if c.ownedClient != nil {
+			c.closeErr = c.ownedClient.Close()
+		}
+	})
+	return c.closeErr
+}
+
+// Shutdown закрывает внутренний клиент Redis при остановке DI-контейнера.
+func (c *Cache) Shutdown(context.Context) error { return c.Close() }
 
 // Cache реализует cache.Cache.
 var _ cache.Cache = (*Cache)(nil)
@@ -294,18 +314,20 @@ func Connect(ctx context.Context, cfg *Section) (*redis.Client, error) {
 	return client, nil
 }
 
-// enableOnce защищает от повторной регистрации при нескольких вызовах Enable.
-var enableOnce sync.Once
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл cache/redis (секция flecta.cache.redis и *Cache).
+func Module() flecta.Component {
+	return flecta.Module(
+		flecta.Config[Section](flecta.Path("cache.redis")),
+		flecta.Of(newFromSection),
+	)
+}
 
 // Enable регистрирует секцию flecta.cache.redis и компонент *Cache в flecta.
-// Идемпотентен.
+// Идемпотентен до вызова flecta.ResetRegistry.
 func Enable() {
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("cache.redis")),
-			flecta.Of(newFromSection),
-		)
-	})
+	flecta.UseOnce(moduleKey{}, Module())
 }
 
 // newFromSection создаёт драйвер по секции flecta.cache.redis. Нулевые Prefix
@@ -323,5 +345,7 @@ func newFromSection(ctx context.Context, cfg *Section) (*Cache, error) {
 	if ttl <= 0 {
 		ttl = DefaultTTL
 	}
-	return New(client, WithPrefix(prefix), WithTTL(ttl)), nil
+	c := New(client, WithPrefix(prefix), WithTTL(ttl))
+	c.ownedClient = client
+	return c, nil
 }

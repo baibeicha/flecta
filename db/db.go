@@ -158,31 +158,37 @@ func buildOptions(opts []Option) options {
 	return o
 }
 
-var (
-	enableOnce sync.Once
-	enableErr  error
-)
+type moduleKey struct{}
+
+// Module возвращает stateless-бандл db (секция flecta.db, *db.Manager и *db.DB).
+func Module(opts ...Option) flecta.Component { return module(true, opts...) }
+
+// ModuleMulti возвращает stateless-бандл db только с *db.Manager (без *db.DB по умолчанию).
+func ModuleMulti(opts ...Option) flecta.Component { return module(false, opts...) }
+
+func module(withDefault bool, opts ...Option) flecta.Component {
+	o := buildOptions(opts)
+	items := []any{
+		flecta.Config[Section](flecta.Path("db")),
+		flecta.Of(func(ctx context.Context, cfg *Section, log *slog.Logger) (*Manager, error) {
+			return newManager(ctx, cfg, log, o)
+		}),
+	}
+	if withDefault {
+		items = append(items, flecta.Of(func(m *Manager) (*DB, error) { return m.Default() }))
+	}
+	return flecta.Module(items...)
+}
 
 // Enable регистрирует одиночное соединение: секцию flecta.db, *db.Manager
-// и *db.DB (соединение "default").
+// и *db.DB (соединение "default"). Идемпотентен до вызова flecta.ResetRegistry.
 func Enable(opts ...Option) { enable(true, opts...) }
 
 // EnableMulti регистрирует только *db.Manager (несколько соединений).
 func EnableMulti(opts ...Option) { enable(false, opts...) }
 
 func enable(withDefault bool, opts ...Option) {
-	o := buildOptions(opts)
-	enableOnce.Do(func() {
-		flecta.Use(
-			flecta.Config[Section](flecta.Path("db")),
-			flecta.Of(func(ctx context.Context, cfg *Section, log *slog.Logger) (*Manager, error) {
-				return newManager(ctx, cfg, log, o)
-			}),
-		)
-		if withDefault {
-			flecta.Use(flecta.Of(func(m *Manager) (*DB, error) { return m.Default() }))
-		}
-	})
+	flecta.UseOnce(moduleKey{}, module(withDefault, opts...))
 }
 
 // DB — пул соединений с дополнительными generics-методами.
@@ -330,6 +336,9 @@ func (d *DB) Close() error {
 	})
 	return d.closeErr
 }
+
+// Shutdown закрывает пул при остановке DI-контейнера.
+func (d *DB) Shutdown(context.Context) error { return d.Close() }
 
 func (d *DB) prepare(query string, args []any) (string, []any, error) {
 	if len(args) == 1 {
