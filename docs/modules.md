@@ -223,11 +223,8 @@ type Dialect interface {
 
 1. **Тип и путь.** Имя типа без суффикса `Section`/`Config`/`Options`/`Opts` даёт
    модуль пути: `HTTPSection` → `flecta.http`. Тип с именем просто `Section`
-   (как в `db`, `auth`, `grpc`, `outbox`) требует явного пути:
-   `flecta.Config[Section](flecta.Path("outbox"))`. Единственное исключение в текущих
-   исходниках — `web/health`: там `Config[Section]()` зарегистрирован без
-   `Path("health")`, поэтому его ключи `flecta.health` пока не применяются
-   (подробнее — [observability.md](observability.md#health-и-readiness)).
+   (как в `db`, `auth`, `grpc`, `outbox`, `health`) требует явного пути:
+   `flecta.Config[Section](flecta.Path("outbox"))`.
 2. **Теги.** Поля — `json:"..."`; дефолт — `default:"..."`; валидация —
    `validate:"required,min=1s,oneof=..."`; секреты — `config.Secret`.
 3. **Вложенность.** Структура вложенных секций (например `flecta.http.tls`) —
@@ -238,11 +235,15 @@ type Dialect interface {
 5. **Путь в DI.** `flecta.Config[Section](flecta.Path("kafka"))` регистрирует секцию
    и делает её компонентом; `Private()` скрывает её от чужих пакетов.
 
-### Enable: регистрация в DI
+### Enable и Module: регистрация в DI
 
-`Enable()` — единственная публичная точка подключения модуля. Требования:
+Каждый модуль экспортирует `Module(...) flecta.Component` (stateless-бандл для
+`flecta.New(...)` без глобального состояния) и `Enable(...)` — обёртку над
+`flecta.UseOnce(...)` для `main`. Требования:
 
-- **идемпотентность** через `sync.Once` (повторный вызов ничего не добавляет);
+- **идемпотентность** через `flecta.UseOnce(moduleKey{}, Module(...))`
+  (повторный вызов ничего не добавляет, а `flecta.ResetRegistry()` в тестах
+  сбрасывает регистрацию);
 - **никаких вариативных конструкторов**: DI не поддерживает `func(...T)`, поэтому
   обёртка (так сделано в grpc, kafka, nats, otel):
 
