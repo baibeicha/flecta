@@ -37,18 +37,23 @@ const (
 )
 
 type inspectorOptions struct {
-	route    string
-	tabID    string
-	tabTitle string
-	interval time.Duration
+	route         string
+	tabID         string
+	tabTitle      string
+	interval      time.Duration
+	chartVisible  bool
+	chartCapacity int
+	chartMetrics  []string
 }
 
 func defaultInspectorOptions() inspectorOptions {
 	return inspectorOptions{
-		route:    DefaultInspectorRoute,
-		tabID:    DefaultInspectorTabID,
-		tabTitle: DefaultInspectorTabTitle,
-		interval: DefaultInspectorInterval,
+		route:         DefaultInspectorRoute,
+		tabID:         DefaultInspectorTabID,
+		tabTitle:      DefaultInspectorTabTitle,
+		interval:      DefaultInspectorInterval,
+		chartVisible:  true,
+		chartCapacity: DefaultInspectorChartCapacity,
 	}
 }
 
@@ -80,6 +85,31 @@ func WithInspectorTab(id, title string) InspectorOption {
 // Передайте 0 или отрицательное значение, чтобы обновлять только вручную ('r').
 func WithInspectorInterval(d time.Duration) InspectorOption {
 	return func(o *inspectorOptions) { o.interval = d }
+}
+
+// WithInspectorChart включает или скрывает блок единственного live-графика метрик
+// по умолчанию (пользователь всегда может переключить видимость клавишей 'v' или кликом).
+func WithInspectorChart(enabled bool) InspectorOption {
+	return func(o *inspectorOptions) { o.chartVisible = enabled }
+}
+
+// WithInspectorChartCapacity задаёт размер кольцевого буфера (в точках) на одну
+// активно собираемую метрику. Отключённые метрики буфер не выделяют.
+func WithInspectorChartCapacity(capacity int) InspectorOption {
+	return func(o *inspectorOptions) {
+		if capacity > 0 {
+			o.chartCapacity = capacity
+		}
+	}
+}
+
+// WithInspectorChartMetrics предварительно включает сбор и отображение на графике
+// только для указанных серий (по имени или "name{label=val}").
+func WithInspectorChartMetrics(names ...string) InspectorOption {
+	copied := append([]string(nil), names...)
+	return func(o *inspectorOptions) {
+		o.chartMetrics = append([]string(nil), copied...)
+	}
 }
 
 // InspectorDeps — зависимости панели инспектора из DI.
@@ -221,6 +251,7 @@ type InspectorScreen struct {
 	lastHealthArea   buffer.Rect
 	lastHealthTable  buffer.Rect
 	lastMetricsArea  buffer.Rect
+	lastMetricsInner buffer.Rect
 	lastMetricsTable buffer.Rect
 	lastSeq          uint64
 	lastFilterSeq    uint64
@@ -232,6 +263,8 @@ type InspectorScreen struct {
 	results          []health.CheckResult
 	healthView       []health.CheckResult
 	samples          []metrics.Sample
+	metricsView      []metrics.Sample
+	chart            *metricsChartStore
 	goroutines       int
 	allocBytes       uint64
 	lastRefresh      time.Time
@@ -270,6 +303,7 @@ func NewInspectorScreen(deps InspectorDeps, opts inspectorOptions, mode string) 
 		lastLRDivX:     -1,
 		lastHMDivY:     -1,
 		lastStackDivY:  -1,
+		chart:          newMetricsChartStore(opts),
 	}
 	s.list = widgets.NewVirtualList(0, s.renderLogRow)
 	s.healthTable = widgets.NewTable([]widgets.TableColumn{
@@ -279,10 +313,11 @@ func NewInspectorScreen(deps InspectorDeps, opts inspectorOptions, mode string) 
 	}).SetBorder(widgets.TableBorderClean).SetSelectionPrefix("").SetCellRenderer(s.renderHealthCell)
 
 	s.metricsTable = widgets.NewTable([]widgets.TableColumn{
+		{Title: "Rec", Width: 5, Align: widgets.AlignCenter},
 		{Title: "Metric", Flex: 2, MinWidth: 10},
 		{Title: "Type", Width: 7, Align: widgets.AlignCenter},
 		{Title: "Value", Width: 9, Align: widgets.AlignRight, HeaderAlign: widgets.AlignRight},
-	}).SetBorder(widgets.TableBorderClean).SetSelectionPrefix("").SetHeaderAlign(2, widgets.AlignRight).SetZebra(true)
+	}).SetBorder(widgets.TableBorderClean).SetSelectionPrefix("").SetHeaderAlign(3, widgets.AlignRight).SetZebra(true).SetCellRenderer(s.renderMetricsCell)
 
 	focusables := []tea.Focusable{s.logsFocus, s.healthTable}
 	if s.metrics != nil {
@@ -348,6 +383,7 @@ func (s *InspectorScreen) Update(msg tea.Msg) (window.Screen, tea.Cmd) {
 		s.goroutines = msg.goroutines
 		s.allocBytes = msg.allocBytes
 		s.lastRefresh = msg.capturedAt
+		s.chart.Record(s.samples, msg.capturedAt)
 		s.rebuildHealthTable()
 		s.rebuildMetricsTable()
 		s.syncLogs()
@@ -475,6 +511,41 @@ func (s *InspectorScreen) handleKey(k input.Key) bool {
 		if s.metricsTable.HandleKey(k, max(1, s.lastMetricsTable.Height-2)) {
 			return true
 		}
+		switch {
+		case k.Type == input.KeyEnter:
+			s.toggleMetricPlotAt(s.metricsTable.Selected())
+			s.rebuildMetricsTable()
+			return true
+		case k.Type == input.KeySpace || (k.Type == input.KeyRune && !k.HasCtrl() && !k.HasAlt() && k.Rune == ' '):
+			s.toggleMetricCollectAt(s.metricsTable.Selected())
+			s.rebuildMetricsTable()
+			return true
+		case k.Type == input.KeyRune && !k.HasCtrl() && !k.HasAlt():
+			switch k.Rune {
+			case 'n':
+				s.chart.normalize = !s.chart.normalize
+				return true
+			case 'd':
+				s.chart.rateMode = !s.chart.rateMode
+				return true
+			case 'z':
+				s.chart.paused = !s.chart.paused
+				return true
+			case 'x':
+				s.chart.ClearSamples()
+				return true
+			case 'X':
+				s.chart.DisableAll()
+				s.rebuildMetricsTable()
+				return true
+			case '+', '=':
+				s.chart.chartPct = clampPct(s.chart.chartPct+6, 25, 70)
+				return true
+			case '-', '_':
+				s.chart.chartPct = clampPct(s.chart.chartPct-6, 25, 70)
+				return true
+			}
+		}
 	default:
 		pageSize := max(1, s.lastLogsArea.Height)
 		if s.list.HandleKey(k, pageSize) {
@@ -502,9 +573,14 @@ func (s *InspectorScreen) handleKey(k input.Key) bool {
 				s.rebuildHealthTable()
 			} else if s.focus.Focused() == s.metricsTable {
 				s.metricsSortAsc = !s.metricsSortAsc
-				s.metricsTable.SortBy(0, s.metricsSortAsc)
+				s.rebuildMetricsTable()
 			}
 			return true
+		case 'v', 'V':
+			if s.metrics != nil {
+				s.chart.visible = !s.chart.visible
+				return true
+			}
 		case 'f':
 			s.follow = !s.follow
 			if s.follow && len(s.filtered) > 0 {
@@ -541,6 +617,7 @@ func (s *InspectorScreen) handleKey(k input.Key) bool {
 			s.leftWidthPct = 40
 			s.healthPct = 52
 			s.stackedPct = 42
+			s.chart.chartPct = 46
 			return true
 		}
 	}
@@ -577,12 +654,32 @@ func (s *InspectorScreen) handleMouse(mm tea.MouseMsg) bool {
 				if s.lastBodyArea.Height > 0 {
 					s.stackedPct = clampPct((mm.Y-s.lastBodyArea.Y)*100/s.lastBodyArea.Height, 20, 80)
 				}
+			case "mc":
+				if s.lastMetricsInner.Height > 0 {
+					chartH := s.lastMetricsInner.Bottom() - mm.Y
+					s.chart.chartPct = clampPct(chartH*100/s.lastMetricsInner.Height, 25, 70)
+				}
 			}
 			return true
 		}
 	}
 
 	if mm.Action == input.MousePress && mm.Button == input.MouseLeft {
+		if s.metrics != nil {
+			if handled, target := s.chart.HandleMouse(mm); handled {
+				s.focus.FocusIndex(2)
+				if target != "" {
+					s.selectMetricByKey(target)
+				}
+				return true
+			}
+			if s.chart.visible && s.chart.lastDivY >= 0 && !s.lastMetricsInner.IsEmpty() &&
+				mm.Y == s.chart.lastDivY && s.lastMetricsInner.Contains(mm.X, mm.Y) {
+				s.focus.FocusIndex(2)
+				s.draggingDivider = "mc"
+				return true
+			}
+		}
 		if s.lastLRDivX >= 0 && !s.lastBodyArea.IsEmpty() &&
 			mm.X >= s.lastLRDivX-1 && mm.X <= s.lastLRDivX+1 &&
 			mm.Y >= s.lastBodyArea.Y && mm.Y < s.lastBodyArea.Bottom() {
@@ -613,8 +710,27 @@ func (s *InspectorScreen) handleMouse(mm tea.MouseMsg) bool {
 	if !s.lastHealthTable.IsEmpty() && s.healthTable.HandleMouse(mm, s.lastHealthTable) {
 		return true
 	}
-	if s.metrics != nil && !s.lastMetricsTable.IsEmpty() && s.metricsTable.HandleMouse(mm, s.lastMetricsTable) {
-		return true
+	if s.metrics != nil && !s.lastMetricsTable.IsEmpty() {
+		if mm.Action == input.MousePress && (mm.Button == input.MouseLeft || mm.Button == input.MouseRight) &&
+			s.lastMetricsTable.Contains(mm.X, mm.Y) {
+			if row := s.metricsTable.RowAt(s.lastMetricsTable, mm.Y); row >= 0 {
+				s.focus.FocusIndex(2)
+				s.metricsTable.Select(row)
+				if mm.Button == input.MouseRight {
+					s.toggleMetricCollectAt(row)
+					s.rebuildMetricsTable()
+					return true
+				}
+				if mm.X < s.lastMetricsTable.X+5 {
+					s.toggleMetricPlotAt(row)
+					s.rebuildMetricsTable()
+					return true
+				}
+			}
+		}
+		if s.metricsTable.HandleMouse(mm, s.lastMetricsTable) {
+			return true
+		}
 	}
 	if !s.lastLogsArea.IsEmpty() {
 		handled := s.list.HandleMouse(mm, s.lastLogsArea)
@@ -747,7 +863,9 @@ func (s *InspectorScreen) renderArea(f *tea.Frame, area buffer.Rect) {
 	s.lastHealthArea = buffer.Rect{}
 	s.lastHealthTable = buffer.Rect{}
 	s.lastMetricsArea = buffer.Rect{}
+	s.lastMetricsInner = buffer.Rect{}
 	s.lastMetricsTable = buffer.Rect{}
+	s.chart.resetHitRegions()
 	s.renderLogsPane(buf, bodyArea, colors)
 }
 
@@ -780,7 +898,7 @@ func (s *InspectorScreen) renderSummary(buf *buffer.Buffer, area buffer.Rect, co
 		mode, s.themeName(), s.goroutines, allocMiB)
 	x = buf.SetString(x, area.Y, info, colors.Muted, cell.DefaultColor(), cell.AttrNone)
 	x = buf.SetString(x, area.Y, healthBadge, healthColor, cell.DefaultColor(), cell.AttrBold)
-	hints := " [p:pane s:sort j/k f:follow l:lvl r:sync c:clr]"
+	hints := " [p:pane s:sort j/k f:follow l:lvl r:sync c:clr v:chart]"
 	buf.SetString(x, area.Y, hints, colors.Muted, cell.DefaultColor(), cell.AttrDim)
 }
 
@@ -803,7 +921,9 @@ func (s *InspectorScreen) renderStatusColumn(buf *buffer.Buffer, area buffer.Rec
 		return
 	}
 	s.lastMetricsArea = buffer.Rect{}
+	s.lastMetricsInner = buffer.Rect{}
 	s.lastMetricsTable = buffer.Rect{}
+	s.chart.resetHitRegions()
 	s.renderHealthPane(buf, area, colors)
 }
 
@@ -888,8 +1008,10 @@ func (s *InspectorScreen) renderHealthPane(buf *buffer.Buffer, area buffer.Rect,
 }
 
 func (s *InspectorScreen) renderMetricsPane(buf *buffer.Buffer, area buffer.Rect, colors theme.ColorPalette) {
+	s.chart.resetHitRegions()
 	if area.Width < 4 || area.Height < 3 {
 		s.lastMetricsArea = buffer.Rect{}
+		s.lastMetricsInner = buffer.Rect{}
 		s.lastMetricsTable = buffer.Rect{}
 		return
 	}
@@ -898,7 +1020,11 @@ func (s *InspectorScreen) renderMetricsPane(buf *buffer.Buffer, area buffer.Rect
 	if s.metricsTable.Focused() {
 		borderCol = colors.Primary
 	}
+	recCount, plotCount, bufBytes := s.chart.ActiveStats()
 	title := fmt.Sprintf(" Metrics (%d) ", len(s.samples))
+	if recCount > 0 {
+		title = fmt.Sprintf(" Metrics (%d · %drec/%dplt %s) ", len(s.samples), recCount, plotCount, formatByteSize(bufBytes))
+	}
 	style.NewStyle().
 		Border(style.BorderRounded).
 		BorderForeground(borderCol).
@@ -907,16 +1033,40 @@ func (s *InspectorScreen) renderMetricsPane(buf *buffer.Buffer, area buffer.Rect
 
 	inner := area.Inset(1, 1)
 	if inner.IsEmpty() {
+		s.lastMetricsInner = buffer.Rect{}
 		s.lastMetricsTable = buffer.Rect{}
 		return
 	}
+	s.lastMetricsInner = inner
 	if len(s.samples) == 0 {
 		s.lastMetricsTable = buffer.Rect{}
 		style.NewStyle().Foreground(colors.Muted).Dim(true).WordWrap(true).Draw(buf, inner, "no samples collected yet")
 		return
 	}
-	s.lastMetricsTable = inner
+
 	styleInspectorTable(s.metricsTable, colors, s.metricsTable.Focused())
+	if s.chart.visible && inner.Height >= 10 {
+		maxChartH := max(5, inner.Height-5)
+		chartH := clampPct(inner.Height*s.chart.chartPct/100, 5, maxChartH)
+		tableH := inner.Height - chartH
+		tableArea := buffer.NewRect(inner.X, inner.Y, inner.Width, tableH)
+		chartArea := buffer.NewRect(inner.X, inner.Y+tableH, inner.Width, chartH)
+		s.lastMetricsTable = tableArea
+		s.metricsTable.Draw(buf, tableArea)
+		s.chart.Render(buf, chartArea, colors, s.metricsTable.Focused())
+		return
+	}
+
+	if !s.chart.visible && inner.Height >= 6 {
+		tableArea := buffer.NewRect(inner.X, inner.Y, inner.Width, inner.Height-1)
+		barArea := buffer.NewRect(inner.X, inner.Bottom()-1, inner.Width, 1)
+		s.lastMetricsTable = tableArea
+		s.metricsTable.Draw(buf, tableArea)
+		s.chart.RenderCollapsedBar(buf, barArea, colors)
+		return
+	}
+
+	s.lastMetricsTable = inner
 	s.metricsTable.Draw(buf, inner)
 }
 
@@ -990,21 +1140,98 @@ func (s *InspectorScreen) rebuildHealthTable() {
 
 func (s *InspectorScreen) rebuildMetricsTable() {
 	if len(s.samples) == 0 {
+		s.metricsView = nil
 		s.metricsTable.SetRows(nil)
 		return
 	}
-	rows := make([][]string, len(s.samples))
-	for i, sample := range s.samples {
+
+	var prevKey string
+	if cur := s.metricsTable.Selected(); cur >= 0 && cur < len(s.metricsView) {
+		prevKey = metricSeriesKey(s.metricsView[cur])
+	}
+
+	view := append([]metrics.Sample(nil), s.samples...)
+	sort.SliceStable(view, func(i, j int) bool {
+		ka := strings.ToLower(metricSeriesKey(view[i]))
+		kb := strings.ToLower(metricSeriesKey(view[j]))
+		if s.metricsSortAsc {
+			return ka < kb
+		}
+		return ka > kb
+	})
+	s.metricsView = view
+
+	rows := make([][]string, len(view))
+	selIdx := -1
+	for i, sample := range view {
+		key := metricSeriesKey(sample)
+		if prevKey != "" && key == prevKey {
+			selIdx = i
+		}
+		badge := "[ ]"
+		if _, plotted := s.chart.IsPlotted(key); plotted {
+			badge = "[●]"
+		} else if s.chart.IsCollecting(key) {
+			badge = "[R]"
+		}
 		rows[i] = []string{
-			sample.Name + formatLabels(sample.Labels),
+			badge,
+			key,
 			shortMetricType(sample.Type),
 			formatMetricValue(sample.Value),
 		}
 	}
 	s.metricsTable.SetRows(rows)
-	if !s.metricsSortAsc {
-		s.metricsTable.SortBy(0, false)
+	if selIdx >= 0 {
+		s.metricsTable.Select(selIdx)
 	}
+}
+
+func (s *InspectorScreen) toggleMetricCollectAt(rowIdx int) {
+	if rowIdx < 0 || rowIdx >= len(s.metricsView) {
+		return
+	}
+	sample := s.metricsView[rowIdx]
+	val := sample.Value
+	s.chart.ToggleCollect(metricSeriesKey(sample), sample.Type, &val, s.lastRefresh)
+}
+
+func (s *InspectorScreen) toggleMetricPlotAt(rowIdx int) {
+	if rowIdx < 0 || rowIdx >= len(s.metricsView) {
+		return
+	}
+	sample := s.metricsView[rowIdx]
+	val := sample.Value
+	s.chart.TogglePlot(metricSeriesKey(sample), sample.Type, &val, s.lastRefresh)
+}
+
+func (s *InspectorScreen) selectMetricByKey(key string) {
+	for i, sample := range s.metricsView {
+		if metricSeriesKey(sample) == key {
+			s.metricsTable.Select(i)
+			return
+		}
+	}
+}
+
+func (s *InspectorScreen) renderMetricsCell(buf *buffer.Buffer, col widgets.TableColumn, cellRect buffer.Rect, rowIdx, colIdx int, selected bool) bool {
+	if selected || colIdx != 0 || rowIdx < 0 || rowIdx >= len(s.metricsView) {
+		return false
+	}
+	colors := s.colors()
+	key := metricSeriesKey(s.metricsView[rowIdx])
+	if colorIdx, plotted := s.chart.IsPlotted(key); plotted {
+		palette := buildCurvePalette(colors)
+		fg := palette[colorIdx%len(palette)]
+		widgets.RenderCellText(buf, cellRect, "[●]", col.Align, 1, fg, cell.DefaultColor(), cell.AttrBold)
+		return true
+	}
+	if s.chart.IsCollecting(key) {
+		widgets.RenderCellText(buf, cellRect, "[R]", col.Align, 1, colors.Primary, cell.DefaultColor(), cell.AttrNone)
+		return true
+	}
+	widgets.RenderCellText(buf, cellRect, " · ", col.Align, 1, colors.Muted, cell.DefaultColor(), cell.AttrDim)
+	return true
 }
 
 func (s *InspectorScreen) renderHealthCell(buf *buffer.Buffer, col widgets.TableColumn, cellRect buffer.Rect, rowIdx, colIdx int, selected bool) bool {
