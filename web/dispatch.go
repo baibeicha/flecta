@@ -1,6 +1,7 @@
 package web
 
 import (
+	jsonv1 "encoding/json"
 	jsonv2 "encoding/json/v2"
 	"log/slog"
 	"net/http"
@@ -191,7 +192,7 @@ func writeFieldErrorsStatus(w http.ResponseWriter, req *http.Request, errs []Fie
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
-	data, err := jsonv2.Marshal(v)
+	data, err := jsonv2.Marshal(v, jsonv1.FormatDurationAsNano(true))
 	if err != nil {
 		http.Error(w, "web: cannot encode response", http.StatusInternalServerError)
 		return

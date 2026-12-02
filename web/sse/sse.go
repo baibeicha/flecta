@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	jsonv1 "encoding/json"
 	jsonv2 "encoding/json/v2"
 
 	"github.com/baibeicha/flecta/web"
@@ -187,7 +188,7 @@ func (w *Writer) Send(e Event) error {
 
 // SendJSON отправляет значение как JSON-событие.
 func (w *Writer) SendJSON(name string, v any) error {
-	data, err := jsonv2.Marshal(v)
+	data, err := jsonv2.Marshal(v, jsonv1.FormatDurationAsNano(true))
 	if err != nil {
 		return err
 	}

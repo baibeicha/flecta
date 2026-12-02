@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"strings"
 
+	jsonv1 "encoding/json"
 	jsonv2 "encoding/json/v2"
 
 	"github.com/baibeicha/flecta/config"
@@ -270,7 +271,10 @@ func bindBody(req *http.Request, fv reflect.Value) error {
 		dst = nv.Elem()
 	}
 
-	opts := []jsonv2.Options{jsonv2.RejectUnknownMembers(true)}
+	opts := []jsonv2.Options{
+		jsonv2.RejectUnknownMembers(true),
+		jsonv1.FormatDurationAsNano(true),
+	}
 	if err := jsonv2.Unmarshal(data, dst.Addr().Interface(), opts...); err != nil {
 		return err
 	}

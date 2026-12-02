@@ -2,6 +2,7 @@ package websocket
 
 import (
 	"context"
+	jsonv1 "encoding/json"
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
@@ -374,7 +375,7 @@ func (c *Client) Send(data []byte) error {
 
 // SendJSON сериализует v в JSON и ставит результат в очередь отправки.
 func (c *Client) SendJSON(v any) error {
-	data, err := jsonv2.Marshal(v)
+	data, err := jsonv2.Marshal(v, jsonv1.FormatDurationAsNano(true))
 	if err != nil {
 		return err
 	}
