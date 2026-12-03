@@ -3,7 +3,7 @@ module github.com/baibeicha/flecta/broker/nats
 go 1.27
 
 require (
-	github.com/baibeicha/flecta v0.0.0
+	github.com/baibeicha/flecta v0.1.0-b.1
 	github.com/nats-io/nats-server/v2 v2.15.3
 	github.com/nats-io/nats.go v1.56.0
 )
@@ -20,5 +20,3 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 )
-
-replace github.com/baibeicha/flecta => ../..

@@ -3,7 +3,7 @@ module github.com/baibeicha/flecta/db/mongo
 go 1.27
 
 require (
-	github.com/baibeicha/flecta v0.0.0
+	github.com/baibeicha/flecta v0.1.0-b.1
 	go.mongodb.org/mongo-driver/v2 v2.10.1
 )
 
@@ -16,5 +16,3 @@ require (
 	golang.org/x/sync v0.22.0 // indirect
 	golang.org/x/text v0.41.0 // indirect
 )
-
-replace github.com/baibeicha/flecta => ../..

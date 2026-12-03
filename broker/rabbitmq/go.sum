@@ -1,3 +1,5 @@
+github.com/baibeicha/flecta v0.1.0-b.1 h1:PzcWzxYYXFE6qQMU9G11urh0jIwzRbe/IyprNFcBYos=
+github.com/baibeicha/flecta v0.1.0-b.1/go.mod h1:opqjUmmSfXjPNAku2M4a5bza5gCFDOMfpzGpK+Xw6V0=
 github.com/rabbitmq/amqp091-go v1.17.0 h1:6KmTqrnJq93cGIE3Q3UnXgsqw6NtLu8MNfFoIbfBAIQ=
 github.com/rabbitmq/amqp091-go v1.17.0/go.mod h1:Hy4jKW5kQART1u+JkDTF9YYOQUHXqMuhrgxOEeS7G4o=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=

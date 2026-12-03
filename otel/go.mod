@@ -3,7 +3,7 @@ module github.com/baibeicha/flecta/otel
 go 1.27
 
 require (
-	github.com/baibeicha/flecta v0.0.0
+	github.com/baibeicha/flecta v0.1.0-b.1
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp v0.23.0
 	go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.47.0
@@ -34,5 +34,3 @@ require (
 	google.golang.org/grpc v1.83.2 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
-
-replace github.com/baibeicha/flecta => ..

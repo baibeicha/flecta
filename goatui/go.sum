@@ -1,1 +1,6 @@
+github.com/baibeicha/flecta v0.1.0-b.1 h1:PzcWzxYYXFE6qQMU9G11urh0jIwzRbe/IyprNFcBYos=
+github.com/baibeicha/flecta v0.1.0-b.1/go.mod h1:opqjUmmSfXjPNAku2M4a5bza5gCFDOMfpzGpK+Xw6V0=
+github.com/baibeicha/goatui v0.1.0-b.1 h1:ZerAG2bI5zyoUcWVCcF/ok1HjLp1gHsAT9KVDzTSGBw=
+github.com/baibeicha/goatui v0.1.0-b.1/go.mod h1:QekBTpmd39P2M5YA6pusmVD10LCJTHKu28lFQwxL6t0=
 golang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=
+golang.org/x/sys v0.50.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
