@@ -1,3 +1,9 @@
+github.com/baibeicha/flecta v0.1.0-b.1 h1:PzcWzxYYXFE6qQMU9G11urh0jIwzRbe/IyprNFcBYos=
+github.com/baibeicha/flecta v0.1.0-b.1/go.mod h1:opqjUmmSfXjPNAku2M4a5bza5gCFDOMfpzGpK+Xw6V0=
+github.com/baibeicha/flecta/auth v0.1.0-b.1 h1:g904LaVkHGOXAJK8oQa2DfSAbiIwo0pwdCp2sXsLj5I=
+github.com/baibeicha/flecta/auth v0.1.0-b.1/go.mod h1:43E4tps/m/HEJMJwinv46HZLhLyAoa2m8RB/+R3Ze7o=
+github.com/baibeicha/flecta/auth/oidc v0.1.0-b.1 h1:lSx8xh/3O6uqtbKcfP3OvgIMvCcQP3Np4rRhyLhhfIM=
+github.com/baibeicha/flecta/auth/oidc v0.1.0-b.1/go.mod h1:dLZXf2cD0HGEBBernXLix2mrKcEGsj3kJux4uPXym/I=
 github.com/bsm/ginkgo/v2 v2.12.0 h1:Ny8MWAHyOepLGlLKYmXG4IEkioBysk6GpaRTLC8zwWs=
 github.com/bsm/ginkgo/v2 v2.12.0/go.mod h1:SwYbGRRDovPVboqFv0tPTcG1sN61LM1Z4ARdbAV9g4c=
 github.com/bsm/gomega v1.27.10 h1:yeMWxP2pV2fG3FgAODIY8EiRE3dy0aeFYt4l7wh6yKA=

@@ -3,15 +3,15 @@ module github.com/baibeicha/flecta/examples/microservices
 go 1.27
 
 require (
-	github.com/baibeicha/flecta v0.0.0
-	github.com/baibeicha/flecta/db/sqlite v0.0.0
-	github.com/baibeicha/flecta/grpc v0.0.0
-	github.com/baibeicha/flecta/otel v0.0.0
+	github.com/baibeicha/flecta v0.1.0-b.1
+	github.com/baibeicha/flecta/db/sqlite v0.1.0-b.1
+	github.com/baibeicha/flecta/grpc v0.1.0-b.1
+	github.com/baibeicha/flecta/otel v0.1.0-b.1
 	google.golang.org/grpc v1.85.0
 )
 
 require (
-	github.com/baibeicha/flecta/auth v0.0.0-00010101000000-000000000000 // indirect
+	github.com/baibeicha/flecta/auth v0.1.0-b.1 // indirect
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
@@ -46,12 +46,4 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.63.0 // indirect
-)
-
-replace (
-	github.com/baibeicha/flecta => ../..
-	github.com/baibeicha/flecta/auth => ../../auth
-	github.com/baibeicha/flecta/db/sqlite => ../../db/sqlite
-	github.com/baibeicha/flecta/grpc => ../../grpc
-	github.com/baibeicha/flecta/otel => ../../otel
 )
