@@ -1,3 +1,7 @@
+github.com/baibeicha/flecta v0.1.0-b.1 h1:PzcWzxYYXFE6qQMU9G11urh0jIwzRbe/IyprNFcBYos=
+github.com/baibeicha/flecta v0.1.0-b.1/go.mod h1:opqjUmmSfXjPNAku2M4a5bza5gCFDOMfpzGpK+Xw6V0=
+github.com/baibeicha/flecta/auth v0.1.0-b.1 h1:g904LaVkHGOXAJK8oQa2DfSAbiIwo0pwdCp2sXsLj5I=
+github.com/baibeicha/flecta/auth v0.1.0-b.1/go.mod h1:43E4tps/m/HEJMJwinv46HZLhLyAoa2m8RB/+R3Ze7o=
 github.com/golang/protobuf v1.5.4 h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek=
 github.com/golang/protobuf v1.5.4/go.mod h1:lnTiLA8Wa4RWRcIUkrtSVa5nRhsEGBg48fD6rSs7xps=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=

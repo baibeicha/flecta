@@ -4,8 +4,8 @@ go 1.27
 
 require (
 	github.com/Masterminds/squirrel v1.5.4
-	github.com/baibeicha/flecta v0.0.0
-	github.com/baibeicha/flecta/db/sqlite v0.0.0 // для тестов
+	github.com/baibeicha/flecta v0.1.0-b.1
+	github.com/baibeicha/flecta/db/sqlite v0.1.0-b.1 // для тестов
 )
 
 require (
@@ -16,13 +16,9 @@ require (
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
-	golang.org/x/sys v0.49.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
 	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.63.0 // indirect
 )
-
-replace github.com/baibeicha/flecta => ../..
-
-replace github.com/baibeicha/flecta/db/sqlite => ../sqlite
