@@ -112,15 +112,30 @@ func WithInspectorChartMetrics(names ...string) InspectorOption {
 	}
 }
 
+// InspectorSnapshot содержит удалённые метрики и runtime-метрики инстанса
+// для отображения в InspectorScreen вместо локального процесса TUI.
+type InspectorSnapshot struct {
+	Samples    []metrics.Sample `json:"samples,omitempty"`
+	Goroutines int              `json:"goroutines"`
+	AllocBytes uint64           `json:"alloc_bytes"`
+}
+
+// InspectorProvider поставляет метрики и runtime-статистику в InspectorScreen
+// из внешнего источника (например, по Control API в режиме TUI-клиента).
+type InspectorProvider interface {
+	InspectorSnapshot(ctx context.Context) (InspectorSnapshot, error)
+}
+
 // InspectorDeps — зависимости панели инспектора из DI.
 type InspectorDeps struct {
 	di.In
 
-	Logs    *LogBuffer          `optional:"true"`
-	Health  *health.Registry    `optional:"true"`
-	Metrics *metrics.Registry   `optional:"true"`
-	Themes  *theme.ThemeManager `optional:"true"`
-	Config  *Section            `optional:"true"`
+	Logs     *LogBuffer          `optional:"true"`
+	Health   *health.Registry    `optional:"true"`
+	Metrics  *metrics.Registry   `optional:"true"`
+	Provider InspectorProvider   `optional:"true"`
+	Themes   *theme.ThemeManager `optional:"true"`
+	Config   *Section            `optional:"true"`
 }
 
 // Inspector подключает встроенную панель логов, здоровья и метрик flecta.
@@ -231,6 +246,7 @@ type InspectorScreen struct {
 	logs     *LogBuffer
 	health   *health.Registry
 	metrics  *metrics.Registry
+	provider InspectorProvider
 	themes   *theme.ThemeManager
 	interval time.Duration
 	mode     string
@@ -289,6 +305,7 @@ func NewInspectorScreen(deps InspectorDeps, opts inspectorOptions, mode string) 
 		logs:           deps.Logs,
 		health:         deps.Health,
 		metrics:        deps.Metrics,
+		provider:       deps.Provider,
 		themes:         deps.Themes,
 		interval:       opts.interval,
 		mode:           mode,
@@ -436,8 +453,9 @@ func (s *InspectorScreen) collectSnapshotCmd() tea.Cmd {
 	seq := s.refreshSeq.Add(1)
 	reg := s.health
 	mreg := s.metrics
+	prov := s.provider
 	return func() tea.Msg {
-		return collectInspectorSnapshot(seq, reg, mreg)
+		return collectInspectorSnapshot(seq, reg, mreg, prov)
 	}
 }
 
@@ -448,19 +466,40 @@ func (s *InspectorScreen) triggerRefreshAsync() {
 	seq := s.refreshSeq.Add(1)
 	reg := s.health
 	mreg := s.metrics
+	prov := s.provider
 	host := s.host
 	go func() {
-		snap := collectInspectorSnapshot(seq, reg, mreg)
+		snap := collectInspectorSnapshot(seq, reg, mreg, prov)
 		host.Send(snap)
 	}()
 }
 
-func collectInspectorSnapshot(seq uint64, reg *health.Registry, mreg *metrics.Registry) inspectorSnapshotMsg {
+func collectInspectorSnapshot(seq uint64, reg *health.Registry, mreg *metrics.Registry, prov InspectorProvider) inspectorSnapshotMsg {
 	var results []health.CheckResult
 	if reg != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		results = reg.Results(ctx)
 		cancel()
+	}
+	if prov != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		remoteSnap, err := prov.InspectorSnapshot(ctx)
+		cancel()
+		if err == nil {
+			return inspectorSnapshotMsg{
+				seq:        seq,
+				health:     results,
+				samples:    sortSamplesForDisplay(remoteSnap.Samples),
+				goroutines: remoteSnap.Goroutines,
+				allocBytes: remoteSnap.AllocBytes,
+				capturedAt: time.Now(),
+			}
+		}
+		return inspectorSnapshotMsg{
+			seq:        seq,
+			health:     results,
+			capturedAt: time.Now(),
+		}
 	}
 	var samples []metrics.Sample
 	if mreg != nil {
