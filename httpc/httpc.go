@@ -92,6 +92,9 @@ type ClientConfig struct {
 	// Debug включает отредактированный сниппет тела ответа в текст
 	// *Error. По умолчанию тело в ошибку не попадает.
 	Debug bool `json:"debug"`
+	// DisableProxy отключает использование системных/окружения HTTP-прокси
+	// (Transport.Proxy = nil), чтобы локальный трафик не зацикливался.
+	DisableProxy bool `json:"disable_proxy"`
 	// Headers — заголовки клиента (API-ключи и т.п.). На чужой host
 	// абсолютного URL они не отправляются.
 	Headers map[string]string `json:"headers"`
@@ -172,6 +175,11 @@ func (m *Manager) known() string {
 	return " (configured: " + strings.Join(names, ", ") + ")"
 }
 
+// NewClient создаёт отдельного именованного клиента без Manager.
+func NewClient(cfg ClientConfig, log *slog.Logger) (*Client, error) {
+	return newClient(DefaultClientName, cfg, log)
+}
+
 // newClient собирает клиента и применяет дефолты конфига.
 func newClient(name string, cfg ClientConfig, log *slog.Logger) (*Client, error) {
 	base, err := parseBaseURL(cfg.BaseURL, cfg.AllowHTTP)
@@ -205,13 +213,25 @@ func newClient(name string, cfg ClientConfig, log *slog.Logger) (*Client, error)
 		headers.Set(key, value)
 	}
 
+	var transport http.RoundTripper
+	if cfg.DisableProxy {
+		if baseTr, ok := http.DefaultTransport.(*http.Transport); ok {
+			tr := baseTr.Clone()
+			tr.Proxy = nil
+			transport = tr
+		} else {
+			transport = &http.Transport{Proxy: nil}
+		}
+	}
+
 	return &Client{
-		name:    name,
-		cfg:     cfg,
-		base:    base,
-		headers: headers,
-		http:    &http.Client{Timeout: cfg.Timeout},
-		log:     log,
+		name:       name,
+		cfg:        cfg,
+		base:       base,
+		headers:    headers,
+		http:       &http.Client{Timeout: cfg.Timeout, Transport: transport},
+		streamHTTP: &http.Client{Transport: transport},
+		log:        log,
 	}, nil
 }
 

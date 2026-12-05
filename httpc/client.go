@@ -1,6 +1,7 @@
 package httpc
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -35,6 +36,7 @@ type Client struct {
 	base        *url.URL
 	headers     http.Header
 	http        *http.Client
+	streamHTTP  *http.Client
 	tokenSource func(context.Context) string
 	log         *slog.Logger
 }
@@ -194,6 +196,137 @@ func (c *Client) Do(ctx context.Context, req *http.Request, out any) (*http.Resp
 		return resp, unwrapPermanent(err)
 	}
 	return resp, nil
+}
+
+// GetBytes выполняет GET и возвращает сырое тело 2xx-ответа (например, для
+// бинарных или потоковых экспортов вроде .har).
+func (c *Client) GetBytes(ctx context.Context, path string) ([]byte, error) {
+	if c == nil || c.base == nil || c.http == nil {
+		return nil, errors.New("httpc: client is not initialized")
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("httpc: GET %q: %w", path, err)
+	}
+	resp, err := c.Do(ctx, req, (*http.Response)(nil))
+	if err != nil {
+		return nil, err
+	}
+	if resp == nil || resp.Body == nil {
+		return nil, nil
+	}
+	defer resp.Body.Close()
+	return io.ReadAll(resp.Body)
+}
+
+// StreamSSE открывает долгоживущий Server-Sent Events поток без общего
+// request Timeout и передаёт каждое событие в onEvent до отмены ctx или
+// закрытия потока сервером.
+func (c *Client) StreamSSE(ctx context.Context, path string, onEvent func(eventName, data string) error) error {
+	if c == nil || c.base == nil || c.http == nil {
+		return errors.New("httpc: client is not initialized")
+	}
+	if onEvent == nil {
+		return errors.New("httpc: nil SSE callback")
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return fmt.Errorf("httpc: SSE %q: %w", path, err)
+	}
+	req.Header.Set("Accept", "text/event-stream")
+	req.Header.Set("Cache-Control", "no-cache")
+
+	call, err := c.prepare(ctx, req)
+	if err != nil {
+		return err
+	}
+
+	hc := c.streamHTTP
+	if hc == nil {
+		hc = &http.Client{Transport: c.http.Transport}
+	}
+
+	started := time.Now()
+	resp, err := hc.Do(call)
+	elapsed := time.Since(started)
+	if elapsed <= 0 {
+		elapsed = time.Nanosecond
+	}
+	if err != nil {
+		c.observe(ctx, call, 0, elapsed, err)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		body, _ := readResponseBody(resp.Body)
+		httpErr := newHTTPError(resp, body, c.cfg.Debug)
+		c.observe(ctx, call, resp.StatusCode, elapsed, httpErr)
+		return httpErr
+	}
+	c.observe(ctx, call, resp.StatusCode, elapsed, nil)
+
+	scanner := bufio.NewScanner(resp.Body)
+	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
+
+	var (
+		eventName string
+		dataLines []string
+	)
+	dispatch := func() error {
+		if len(dataLines) == 0 {
+			eventName = ""
+			return nil
+		}
+		ev := eventName
+		data := strings.Join(dataLines, "\n")
+		eventName = ""
+		dataLines = dataLines[:0]
+		return onEvent(ev, data)
+	}
+
+	for scanner.Scan() {
+		line := strings.TrimSuffix(scanner.Text(), "\r")
+		if line == "" {
+			if err := dispatch(); err != nil {
+				return err
+			}
+			continue
+		}
+		if strings.HasPrefix(line, ":") {
+			continue
+		}
+		field, val, hasColon := strings.Cut(line, ":")
+		if hasColon && strings.HasPrefix(val, " ") {
+			val = val[1:]
+		}
+		switch field {
+		case "event":
+			eventName = val
+		case "data":
+			dataLines = append(dataLines, val)
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
+		return fmt.Errorf("httpc: read SSE stream: %w", err)
+	}
+	return dispatch()
 }
 
 // prepare клонирует запрос и дополняет его настройками клиента.
