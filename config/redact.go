@@ -1,9 +1,15 @@
 package config
 
-import "strings"
+import (
+	"net/http"
+	"strings"
+)
+
+// RedactedValue is the replacement marker used when redacting secrets.
+const RedactedValue = "[REDACTED]"
 
 // redactedValue — маркер маскировки в Dump/Props.Dump.
-const redactedValue = "[REDACTED]"
+const redactedValue = RedactedValue
 
 // dumpSecretMarkers — подстроки имени ключа, значение которого маскируется
 // целиком при дампе конфига. Кроме явного типа Secret это ловит обычные
@@ -83,4 +89,46 @@ func secretHeader(name string) bool {
 		}
 	}
 	return false
+}
+
+// IsSecretHeader reports whether an HTTP header name is considered sensitive
+// and should have its value redacted in logs, dumps, and recordings.
+func IsSecretHeader(name string) bool {
+	return secretHeader(name)
+}
+
+// RedactSecrets replaces any non-empty secret substring in s with RedactedValue.
+func RedactSecrets(s string, secrets ...string) string {
+	if s == "" || len(secrets) == 0 {
+		return s
+	}
+	out := s
+	for _, sec := range secrets {
+		if sec != "" {
+			out = strings.ReplaceAll(out, sec, RedactedValue)
+		}
+	}
+	return out
+}
+
+// RedactHeaders returns a cloned copy of h where sensitive headers (per
+// IsSecretHeader) and any values containing known secrets are replaced with
+// RedactedValue.
+func RedactHeaders(h http.Header, secrets ...string) http.Header {
+	if h == nil {
+		return nil
+	}
+	out := make(http.Header, len(h))
+	for k, vals := range h {
+		if secretHeader(k) {
+			out[k] = []string{RedactedValue}
+			continue
+		}
+		cloned := make([]string, len(vals))
+		for i, v := range vals {
+			cloned[i] = RedactSecrets(v, secrets...)
+		}
+		out[k] = cloned
+	}
+	return out
 }

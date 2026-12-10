@@ -120,6 +120,19 @@ func NewWithClock(cfg *Section, now func() time.Time) (*Limiter, error) {
 	return l, nil
 }
 
+// Allow consumes one token for key and reports whether the request is permitted.
+// If rejected, retryAfter indicates how long to wait before the next token becomes available.
+func (l *Limiter) Allow(key string) (bool, time.Duration) {
+	if l == nil {
+		return true, 0
+	}
+	allowed, secs := l.take(key, l.now())
+	if allowed {
+		return true, 0
+	}
+	return false, time.Duration(secs) * time.Second
+}
+
 // Middleware возвращает middleware, ограничивающее частоту запросов.
 // MiddlewarePriority ставит лимитер после CORS.
 func (l *Limiter) MiddlewarePriority() int { return 20 }

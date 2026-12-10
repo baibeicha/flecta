@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"net/http"
 	"reflect"
 	"strings"
 	"testing"
@@ -181,5 +182,33 @@ func TestProfileFromEnvAndLoggedFiles(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Fatalf("log has no %q:\n%s", want, out)
 		}
+	}
+}
+
+func TestRedactHelpers(t *testing.T) {
+	if !config.IsSecretHeader("Authorization") || !config.IsSecretHeader("X-API-Key") {
+		t.Fatal("expected Authorization and X-API-Key to be detected as secret headers")
+	}
+	if config.IsSecretHeader("Content-Type") {
+		t.Fatal("Content-Type must not be flagged as secret header")
+	}
+
+	hdr := http.Header{
+		"Authorization": []string{"Bearer super-secret-123"},
+		"X-Custom-Note": []string{"prefix super-secret-123 suffix"},
+		"Content-Type":  []string{"application/json"},
+	}
+	redacted := config.RedactHeaders(hdr, "super-secret-123")
+	if got := redacted.Get("Authorization"); got != config.RedactedValue {
+		t.Fatalf("Authorization = %q, want %q", got, config.RedactedValue)
+	}
+	if got := redacted.Get("X-Custom-Note"); got != "prefix "+config.RedactedValue+" suffix" {
+		t.Fatalf("X-Custom-Note = %q", got)
+	}
+	if got := redacted.Get("Content-Type"); got != "application/json" {
+		t.Fatalf("Content-Type = %q", got)
+	}
+	if hdr.Get("Authorization") != "Bearer super-secret-123" {
+		t.Fatal("original headers must not be mutated")
 	}
 }

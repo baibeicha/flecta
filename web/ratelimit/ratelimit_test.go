@@ -518,3 +518,21 @@ func TestKeyByTrustedProxies(t *testing.T) {
 		t.Fatalf("trusted chain for client B: status = %d, want 429", rec.Code)
 	}
 }
+
+func TestLimiterAllowDirect(t *testing.T) {
+	clk := newTestClock()
+	l := mustLimiter(t, &ratelimit.Section{RPS: 2, Burst: 2, KeyBy: "subject"}, clk)
+
+	if ok, retry := l.Allow("svc-a"); !ok || retry != 0 {
+		t.Fatalf("1st Allow = (%v, %v), want (true, 0)", ok, retry)
+	}
+	if ok, retry := l.Allow("svc-a"); !ok || retry != 0 {
+		t.Fatalf("2nd Allow = (%v, %v), want (true, 0)", ok, retry)
+	}
+	if ok, retry := l.Allow("svc-a"); ok || retry <= 0 {
+		t.Fatalf("3rd Allow = (%v, %v), want (false, >0)", ok, retry)
+	}
+	if ok, _ := l.Allow("svc-b"); !ok {
+		t.Fatal("independent key svc-b should be allowed")
+	}
+}
