@@ -32,6 +32,7 @@ import (
 	"time"
 
 	"github.com/baibeicha/flecta"
+	"github.com/baibeicha/flecta/auth"
 	"github.com/baibeicha/flecta/web"
 )
 
@@ -143,6 +144,39 @@ func isTokenChar(c byte) bool {
 		return true
 	}
 	return false
+}
+
+// Header returns the configured HTTP header name carrying the API key.
+func (a *Authenticator) Header() string {
+	if a == nil || a.cfg == nil || a.cfg.Header == "" {
+		return defaultHeader
+	}
+	return a.cfg.Header
+}
+
+// Verify validates a raw API key (flk_<id>_<secret>) and returns the resolved
+// Principal without requiring an active web.Scope in ctx.
+func (a *Authenticator) Verify(ctx context.Context, raw string) (*auth.Principal, error) {
+	if a == nil || a.store == nil {
+		return nil, errors.New("apikey: authenticator is not configured")
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	id, secret, ok := parseKey(strings.TrimSpace(raw))
+	if !ok {
+		return nil, errors.New("apikey: invalid api key")
+	}
+	key, err := a.store.GetByID(ctx, id)
+	if err != nil || key == nil || key.Revoked || expired(key.ExpiresAt, time.Now()) || !secretMatches(key.Hash, secret) {
+		return nil, errors.New("apikey: invalid api key")
+	}
+	subject := "apikey:" + id
+	p := auth.NewPrincipal(subject).
+		WithRoles(key.Roles...).
+		WithScopes(key.Scopes...)
+	p.Expires = key.ExpiresAt
+	return p, nil
 }
 
 // Issue создаёт ключ и возвращает его id и секрет. Секрет возвращается один

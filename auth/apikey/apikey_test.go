@@ -598,3 +598,29 @@ func TestHashScheme(t *testing.T) {
 		t.Fatal("malformed hash must not match")
 	}
 }
+
+func TestAuthenticatorVerifyDirect(t *testing.T) {
+	ctx := context.Background()
+	store := NewMemoryStore()
+	a, err := New(store, &Section{Header: "X-Custom-Key"})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if a.Header() != "X-Custom-Key" {
+		t.Fatalf("Header = %q, want X-Custom-Key", a.Header())
+	}
+	id, secret, err := a.Issue(ctx, "egress-svc", []string{"worker"}, []string{"openai:use"}, time.Hour)
+	if err != nil {
+		t.Fatalf("Issue: %v", err)
+	}
+	p, err := a.Verify(ctx, keyPrefix+id+"_"+secret)
+	if err != nil {
+		t.Fatalf("Verify: %v", err)
+	}
+	if p.Subject != "apikey:"+id {
+		t.Fatalf("Subject = %q, want %q", p.Subject, "apikey:"+id)
+	}
+	if _, err := a.Verify(ctx, keyPrefix+id+"_"+corruptSecret(secret)); err == nil {
+		t.Fatal("expected Verify to reject corrupted secret")
+	}
+}
