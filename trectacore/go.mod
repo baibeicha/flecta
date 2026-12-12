@@ -3,8 +3,8 @@ module github.com/baibeicha/flecta/trectacore
 go 1.27.5
 
 require (
-	github.com/baibeicha/flecta v0.1.0-b.1
-	github.com/baibeicha/trectacore v0.1.0-b.5
+	github.com/baibeicha/flecta v0.2.0-b.2
+	github.com/baibeicha/trectacore v0.3.0-b.1
 )
 
 require (

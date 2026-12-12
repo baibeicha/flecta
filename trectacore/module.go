@@ -17,6 +17,7 @@ import (
 	tc "github.com/baibeicha/trectacore"
 	"github.com/baibeicha/trectacore/inbound"
 	"github.com/baibeicha/trectacore/pipeline"
+	"github.com/baibeicha/trectacore/presets"
 	"github.com/baibeicha/trectacore/transport"
 )
 
@@ -190,7 +191,7 @@ func NewServiceWithOptions(deps ServiceDeps, opts ...Option) (*Service, error) {
 	if o.registry != nil || len(o.registryHooks) > 0 {
 		reg := o.registry
 		if reg == nil {
-			reg = tc.DefaultRegistry()
+			reg = presets.DefaultRegistry()
 		}
 		for _, hook := range o.registryHooks {
 			hook(reg)
@@ -200,7 +201,7 @@ func NewServiceWithOptions(deps ServiceDeps, opts ...Option) (*Service, error) {
 	if o.inboundRegistry != nil || len(o.inboundRegistryHooks) > 0 {
 		reg := o.inboundRegistry
 		if reg == nil {
-			reg = tc.DefaultInboundRegistry()
+			reg = presets.DefaultInboundRegistry()
 		}
 		for _, hook := range o.inboundRegistryHooks {
 			hook(reg)
