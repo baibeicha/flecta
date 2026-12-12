@@ -50,7 +50,9 @@ type Service struct { /* неэкспортируемые поля */ }
 - `func NewServiceWithOptions(deps ServiceDeps, opts ...Option) (*Service, error)` — Создаёт `Service` с переданными `opts`.
 - `func WithConfig(cfg *tc.Config) Option` — Переопределяет секцию конфига `"trecta"` значением `cfg`.
 - `func WithTransportRegistry(reg *transport.Registry) Option` — Задаёт явный `transport.Registry` для `Engine`.
-- `func WithRegistryHook(fn func(*transport.Registry)) Option` — Регистрирует хук, вызываемый на `transport.Registry` перед созданием `Engine`.
+- `func WithRegistryHook(fn func(*transport.Registry)) Option` — Регистрирует хук, вызываемый на `transport.Registry` (по умолчанию `presets.DefaultRegistry()`) перед созданием `Engine`.
+- `func WithInboundRegistry(reg *inbound.Registry) Option` — Задаёт явный `inbound.Registry` для `Engine`.
+- `func WithInboundRegistryHook(fn func(*inbound.Registry)) Option` — Регистрирует хук, вызываемый на `inbound.Registry` (по умолчанию `presets.DefaultInboundRegistry()`) перед созданием `Engine`.
 - `func WithEngineOptions(opts ...tc.Option) Option` — Добавляет низкоуровневые опции `trectacore.Option`, передаваемые в `trectacore.New`.
 - `func WithClientOptions(opts ...tc.ClientOption) Option` — Добавляет опции `trectacore.ClientOption` по умолчанию для `RoundTripper` и `HTTPClient`.
 - `func WithDialOptions(opts ...tc.DialOption) Option` — Добавляет опции `trectacore.DialOption` по умолчанию для `DialContext`.

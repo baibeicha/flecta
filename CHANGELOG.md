@@ -8,7 +8,46 @@ classified explicitly).
 
 ## [Unreleased]
 
+## [0.2.0-b.2] - 2026-12-12
+
 ### Added
+
+- `auth/apikey`: `Key.TenantID`, `Section.Pepper` (`config.Secret`) for optional
+  HMAC-SHA256 key hashing (`hmac256:<hex>`) with legacy SHA-256 fallback,
+  `IssueRequest` and `Authenticator.IssueForTenant`, and `tenant_id` in
+  `Principal.Extra`.
+- `inbox`: `CreateTableSQL(table)`, `Inbox.EnsureTable(ctx)`, and
+  `Inbox.Handled(ctx, key)`.
+- `resilience`: `Breaker.Reset()` and `Breaker.CancelProbe()`.
+- `flecta/trectacore`: bumped to `github.com/baibeicha/trectacore v0.3.0-b.1`
+  and `github.com/baibeicha/flecta v0.2.0-b.2`; uses `presets.DefaultRegistry()`
+  and `presets.DefaultInboundRegistry()`; added `WithInboundRegistry` and
+  `WithInboundRegistryHook`.
+
+### Changed
+
+- Toolchain and dependencies: Go `1.27.5` across all modules and `go.work`;
+  updated `golang.org/x/net` to `v0.64.0` (`grpc`, `otel`, `trectacore`,
+  `examples/microservices`).
+
+## [0.2.0-b.1] - 2026-12-12
+
+### Added
+
+- `auth/apikey`: `Authenticator.Header()`, `Authenticator.Verify(ctx, raw)`, and
+  dual key format support (`flk_<id>_<secret>` and `flk__<id>.<secret>`).
+- `auth/oidc/client`: RFC 8693 `TokenExchange` fields (`RequestedTokenType`,
+  `ActorToken`, `ActorTokenType`).
+- `audit`: `Event` policy/verdict fields (`TenantID`, `PolicyHash`, `RuleID`,
+  `Verdict`) and corresponding `NewSlogSink` attributes.
+- `cache`: `ForgetFlight(key)` and singleflight `DoContext` with context
+  cancellation and panic-safe cleanup/propagation.
+- `web/ratelimit/redis`: `Limiter.MiddlewareAfterAuth()` for `key_by=subject`
+  ordering after `MWAuth`, and `Subject() string` support on `web.Principal`.
+- `broker/nats`: `TLSSection` (`Section.TLS`) and auth options (`CredsFile`,
+  `Token`, `User`, `Password`).
+
+### Added (pre-release)
 
 - API keys authenticator (`auth/apikey`): `flk_<id>_<secret>` format, hash-only
   storage, constant-time comparison, revocation and TTL.

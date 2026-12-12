@@ -1,6 +1,6 @@
 # flecta/trectacore
 
-`github.com/baibeicha/flecta/trectacore` is the `flecta` DI adapter module for `github.com/baibeicha/trectacore`.
+`github.com/baibeicha/flecta/trectacore` is the `flecta` DI adapter module for `github.com/baibeicha/trectacore` (`v0.3.0-b.1`).
 
 ## Features
 
@@ -10,7 +10,8 @@
 - Subscribes to `Engine.SubscribeEvents(ctx)` on `Init` and forwards `pipeline.TrafficEvent` onto `flecta/events.Bus` when present in DI.
 - Registers a `"trectacore"` readiness check in `flecta/web/health.Registry` when present in DI.
 - Calls `Engine.Shutdown(ctx)` cleanly on application shutdown.
-- Keeps `trectacore/xtransports` optional via `WithRegistryHook` / `WithTransportRegistry` so services do not pull `gvisor` or `utls` unless they opt in.
+- Keeps `trectacore/xtransports` optional via `WithRegistryHook` / `WithTransportRegistry` (defaulting to `presets.DefaultRegistry()` when hooks are used) so services do not pull `gvisor` or `utls` unless they opt in.
+- Supports configuring inbound listeners via `WithInboundRegistry` / `WithInboundRegistryHook` (defaulting to `presets.DefaultInboundRegistry()` when hooks are used).
 
 ## Usage
 
@@ -52,5 +53,15 @@ import (
 
 ft.Module(
 	ft.WithRegistryHook(xtransports.RegisterAll),
+)
+```
+
+### Configuring inbound listeners
+
+```go
+ft.Module(
+	ft.WithInboundRegistryHook(func(reg *inbound.Registry) {
+		// register custom inbound protocols on top of presets.DefaultInboundRegistry()
+	}),
 )
 ```

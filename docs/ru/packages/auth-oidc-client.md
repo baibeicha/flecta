@@ -72,17 +72,25 @@ type DeviceCode struct {
 
 ```go
 type TokenExchange struct {
-    SubjectToken     string
-    SubjectTokenType string
-    Audience         string
-    Scopes           []string
+    SubjectToken       string
+    SubjectTokenType   string
+    Resource           string
+    Audience           string
+    Scopes             []string
+    RequestedTokenType string
+    ActorToken         string
+    ActorTokenType     string
 }
 ```
 
 - `SubjectToken`: Обмениваемый токен (обязателен).
 - `SubjectTokenType`: По умолчанию `urn:ietf:params:oauth:token-type:access_token`.
+- `Resource`: Необязательный целевой ресурс.
 - `Audience`: Необязательный `audience` выдаваемого токена.
 - `Scopes`: Необязательные запрашиваемые scopes.
+- `RequestedTokenType`: Необязательный тип запрашиваемого токена.
+- `ActorToken`: Необязательный токен актора.
+- `ActorTokenType`: Необязательный тип токена актора.
 
 ### `Clients`
 

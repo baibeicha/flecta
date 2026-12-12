@@ -50,6 +50,8 @@ Circuit breaker с half-open пробой.
 - `func (b *Breaker) Allow() bool` — Сообщает, разрешён ли вызов.
 - `func (b *Breaker) Success()` — Фиксирует успешный вызов и замыкает цепь.
 - `func (b *Breaker) Failure()` — Фиксирует неуспешный вызов и размыкает цепь при достижении `maxFailures` (или сразу из состояния half-open).
+- `func (b *Breaker) Reset()` — Переводит breaker в закрытое состояние и сбрасывает счётчик ошибок.
+- `func (b *Breaker) CancelProbe()` — Освобождает слот half-open пробы, если вызывающий отменил операцию до фактического выполнения RPC.
 - `func (b *Breaker) State() string` — Возвращает состояние: `"closed"`, `"open"` или `"half-open"`.
 
 ## Функции

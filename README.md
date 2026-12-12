@@ -2,7 +2,7 @@
 
 [Русский](README.ru.md)
 
-**flecta** is a modular framework for web applications and microservices in Go 1.27:
+**flecta** is a modular framework for web applications and microservices in Go 1.27.5:
 a reflection-based DI container, decentralized configuration under the `flecta.*` namespace,
 a typed in-process event bus, an HTTP layer with a custom trie router,
 and driver submodules for external integrations (auth, SQL/NoSQL, cache,
@@ -80,7 +80,7 @@ invoked for components that have already started.
 ## Principles
 
 1. **Zero-dep core.** The root `go.mod` contains no `require` directives — only
-   `module` and `go 1.27`. Core packages (`flecta`, `flecta/di`, `flecta/events`,
+   `module` and `go 1.27.5`. Core packages (`flecta`, `flecta/di`, `flecta/events`,
    `flecta/config`, `flecta/log`, `flecta/web`, `flecta/db`, `flecta/cache`,
    `flecta/broker`, `flecta/httpc`, `flecta/stream`, `flecta/resilience`,
    `flecta/outbox`, `flecta/inbox`, `flecta/discovery`, `flecta/lifecycle`)
@@ -94,7 +94,7 @@ invoked for components that have already started.
    (`flecta.Auto[T]`), with type-based resolution and automatic single-implementor
    interface binding. Supports `Scoped()` (per-request/tenant), `Decorate`,
    `Mock`, named and slice dependencies, and `Init(ctx)`/`Shutdown(ctx)`.
-4. **Go 1.27.** Uses generics and generic methods (`flecta.Of`, `db.Query[T]`,
+4. **Go 1.27.5.** Uses generics and generic methods (`flecta.Of`, `db.Query[T]`,
    `stream.Stream[T].Filter`), `iter.Seq` iterators, `encoding/json/v2`
    (`RejectUnknownMembers`, `Deterministic`), and `testing/synctest` in tests.
    Enforced in `go.mod` and verified by `flecta doctor`.
@@ -180,7 +180,7 @@ CLI and examples: `cmd/flecta` (`new`, `doctor`, `version`), `auth/examples/weba
 
 ## Quick start
 
-Requires Go 1.27+ (`go version`). Run from the repository root.
+Requires Go 1.27.5+ (`go version`). Run from the repository root.
 
 ### 1. Generate a project
 
@@ -316,15 +316,16 @@ Step-by-step walkthrough: [docs/quickstart.md](docs/quickstart.md).
 
 ## Versioning and compatibility
 
-- **Versioned modules (`v0.1.0-b.1`).** The root module (`github.com/baibeicha/flecta`)
+- **Versioned modules (`v0.2.0-b.2`).** The root module (`github.com/baibeicha/flecta`)
   and standalone submodules — `auth`, `auth/oidc`, `auth/storeredis`,
   `cache/{cached,memory,redis}`, `config/{yaml,toml,vault,consul}`,
   `db/{sqlite,postgres,mysql,mongo,qb}`, `broker/{kafka,nats,rabbitmq}`, `grpc`,
   `otel`, `web/websocket`, `web/ratelimit/redis`, `goatui`, and
-  `github.com/baibeicha/flecta/trectacore` — are published as versioned Go modules at
-  `v0.1.0-b.1` and can be added directly with `go get` without `replace` directives.
+  `github.com/baibeicha/flecta/trectacore` — are published as versioned Go modules
+  (`v0.2.0-b.2` for the root module and core submodules) and can be added directly
+  with `go get` without `replace` directives.
 - **`go.work` is for repository development only**; downstream applications do not need it.
-- **Go version compatibility.** All modules require `go 1.27`. Use of generics,
+- **Go version compatibility.** All modules require `go 1.27.5`. Use of generics,
   generic methods, and `encoding/json/v2` means older toolchains cannot build this code.
 - **Checks.** `go vet` and `go test -race` across every module in `go.work` are run by
   [scripts/test.ps1](scripts/test.ps1).

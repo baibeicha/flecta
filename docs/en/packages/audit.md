@@ -12,18 +12,22 @@ Represents a single audit record:
 
 ```go
 type Event struct {
-	Time      time.Time         `json:"time"`
-	Actor     string            `json:"actor"`
-	Action    string            `json:"action"`
-	Resource  string            `json:"resource"`
-	Result    string            `json:"result"`
-	RequestID string            `json:"request_id"`
-	IP        string            `json:"ip"`
-	Metadata  map[string]string `json:"metadata,omitempty"`
+	Time       time.Time         `json:"time"`
+	Actor      string            `json:"actor"`
+	TenantID   string            `json:"tenant_id,omitempty"`
+	Action     string            `json:"action"`
+	Resource   string            `json:"resource"`
+	Result     string            `json:"result"`
+	PolicyHash string            `json:"policy_hash,omitempty"`
+	RuleID     string            `json:"rule_id,omitempty"`
+	Verdict    string            `json:"verdict,omitempty"`
+	RequestID  string            `json:"request_id"`
+	IP         string            `json:"ip"`
+	Metadata   map[string]string `json:"metadata,omitempty"`
 }
 ```
 
-`Time`, `Actor`, `RequestID`, and `IP` are populated automatically by `Logger.Log` if empty. `Metadata` is redacted for sensitive keys before writing to the sink.
+`Time`, `Actor`, `RequestID`, and `IP` are populated automatically by `Logger.Log` if empty. `TenantID`, `PolicyHash`, `RuleID`, and `Verdict` record optional policy evaluation context and are emitted by `NewSlogSink` when non-empty. `Metadata` is redacted for sensitive keys before writing to the sink.
 
 ### `Sink`
 

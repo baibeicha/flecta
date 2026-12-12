@@ -10,7 +10,8 @@ Package `cache` (`github.com/baibeicha/flecta/cache`) provides caching primitive
 
 - `func GetJSON[T any](ctx context.Context, c Cache, key string) (T, bool, error)` — reads and unmarshals a JSON value.
 - `func SetJSON[T any](ctx context.Context, c Cache, key string, v T, ttl time.Duration) error` — marshals and stores a JSON value.
-- `func GetOrLoad[T any](ctx context.Context, c Cache, key string, ttl time.Duration, load func(context.Context) (T, error)) (T, error)` — returns a cached value or loads it using `load`, deduplicating concurrent in-process misses via singleflight.
+- `func GetOrLoad[T any](ctx context.Context, c Cache, key string, ttl time.Duration, load func(context.Context) (T, error)) (T, error)` — returns a cached value or loads it using `load`, deduplicating concurrent in-process misses via singleflight (`DoContext`, respecting `ctx` cancellation for waiting callers and safely cleaning up/propagating panics).
+- `func ForgetFlight(key string)` — removes `key` from the package-level singleflight group so subsequent `GetOrLoad` calls start a fresh load instead of waiting on an in-flight call.
 - `func LockedGetOrLoad[T any](ctx context.Context, c Cache, locker Locker, key string, ttl time.Duration, load func(context.Context) (T, error)) (T, error)` — returns a cached value or loads it under a distributed `Locker` with fail-open fallback if the lock is unavailable or `ctx` expires.
 - `func Key(namespace string, parts ...string) string` — joins `namespace` and `parts` with `":"`.
 - `func HashKey(namespace, query string, args ...any) string` — builds a deterministic key for a query and JSON-serialized arguments.

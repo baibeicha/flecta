@@ -44,5 +44,23 @@ type Section struct {
 	Retries    int           `json:"retries" default:"3"`
 	RetryDelay time.Duration `json:"retry_delay" default:"1s"`
 	MaxAge     time.Duration `json:"max_age" default:"168h"`
+	TLS        *TLSSection   `json:"tls"`
+	CredsFile  string        `json:"creds_file"`
+	Token      config.Secret `json:"token"`
+	User       string        `json:"user"`
+	Password   config.Secret `json:"password"`
+}
+```
+
+### TLSSection
+
+```go
+type TLSSection struct {
+	Enabled            bool   `json:"enabled"`
+	CAFile             string `json:"ca_file"`
+	CertFile           string `json:"cert_file"`
+	KeyFile            string `json:"key_file"`
+	ServerName         string `json:"server_name"`
+	InsecureSkipVerify bool   `json:"insecure_skip_verify"`
 }
 ```

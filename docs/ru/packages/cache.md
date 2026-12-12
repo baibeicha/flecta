@@ -10,7 +10,8 @@
 
 - `func GetJSON[T any](ctx context.Context, c Cache, key string) (T, bool, error)` — читает и декодирует JSON-значение.
 - `func SetJSON[T any](ctx context.Context, c Cache, key string, v T, ttl time.Duration) error` — кодирует и записывает JSON-значение.
-- `func GetOrLoad[T any](ctx context.Context, c Cache, key string, ttl time.Duration, load func(context.Context) (T, error)) (T, error)` — возвращает значение из кэша или загружает его через `load` с дедупликацией конкурентных промахов в рамках процесса (singleflight).
+- `func GetOrLoad[T any](ctx context.Context, c Cache, key string, ttl time.Duration, load func(context.Context) (T, error)) (T, error)` — возвращает значение из кэша или загружает его через `load` с дедупликацией конкурентных промахов в рамках процесса (singleflight `DoContext` с поддержкой отмены `ctx` для ожидающих вызовов и безопасной очисткой/пробросом паники).
+- `func ForgetFlight(key string)` — удаляет `key` из пакетной группы singleflight, чтобы последующие вызовы `GetOrLoad` запускали новую загрузку, не ожидая текущего in-flight вызова.
 - `func LockedGetOrLoad[T any](ctx context.Context, c Cache, locker Locker, key string, ttl time.Duration, load func(context.Context) (T, error)) (T, error)` — возвращает значение из кэша или загружает его под распределённой блокировкой `Locker` (с fail-open при недоступности блокировки или истечении `ctx`).
 - `func Key(namespace string, parts ...string) string` — собирает ключ из `namespace` и `parts` через `":"`.
 - `func HashKey(namespace, query string, args ...any) string` — формирует детерминированный ключ для запроса и JSON-сериализуемых аргументов.

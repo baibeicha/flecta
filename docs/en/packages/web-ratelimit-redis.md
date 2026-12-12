@@ -37,7 +37,7 @@ type Section struct {
 - `Addr`, `Username`, `Password`, `DB`: Redis connection settings.
 - `Prefix`: Key prefix for Redis hashes (default `"flecta:rl:"`).
 - `RPS`, `Burst`: Token bucket rate and capacity.
-- `KeyBy`: `"ip"` or `"subject"`.
+- `KeyBy`: `"ip"` or `"subject"`. When `"subject"`, the subject is extracted via `Subject() string` (or the `Subject` field) on `web.Principal`, falling back to IP if unavailable.
 - `SkipPaths`: Exact `URL.Path` values excluded from rate limiting.
 - `FailClosed`: When `true`, Redis errors return `503 Service Unavailable`; when `false` (default), requests pass through (fail-open).
 - `TLS`: Optional TLS configuration (`nil` allows plaintext only on loopback addresses unless `AllowInsecure` is set).
@@ -82,6 +82,10 @@ Consumes one token for `key`. Returns `(allowed, retryAfter, err)`.
 #### `(l *Limiter) MiddlewarePriority() int`
 
 Returns `20`.
+
+#### `(l *Limiter) MiddlewareAfterAuth() bool`
+
+Returns `true` when `l != nil && l.keyBy == "subject"`, instructing the `web` server to place the middleware after `MWAuth` so the authenticated principal is available in context.
 
 #### `(l *Limiter) Middleware() web.Middleware`
 

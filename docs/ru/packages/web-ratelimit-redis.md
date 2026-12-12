@@ -37,7 +37,7 @@ type Section struct {
 - `Addr`, `Username`, `Password`, `DB`: Параметры подключения к Redis.
 - `Prefix`: Префикс ключей хешей в Redis (по умолчанию `"flecta:rl:"`).
 - `RPS`, `Burst`: Скорость пополнения и ёмкость бакета.
-- `KeyBy`: `"ip"` или `"subject"`.
+- `KeyBy`: `"ip"` или `"subject"`. При `"subject"` идентификатор берётся из метода `Subject() string` (или поля `Subject`) на `web.Principal` с откатом на IP, если субъект недоступен.
 - `SkipPaths`: Точные пути `URL.Path`, исключённые из ограничения.
 - `FailClosed`: При `true` ошибки Redis возвращают `503 Service Unavailable`; при `false` (по умолчанию) запросы пропускаются (fail-open).
 - `TLS`: Параметры TLS (`nil` допускает plaintext только на loopback-адресах, если не задан `AllowInsecure`).
@@ -82,6 +82,10 @@ type TLSSection struct {
 #### `(l *Limiter) MiddlewarePriority() int`
 
 Возвращает `20`.
+
+#### `(l *Limiter) MiddlewareAfterAuth() bool`
+
+Возвращает `true`, если `l != nil && l.keyBy == "subject"`, сообщая серверу `web`, что middleware должен выполняться после `MWAuth`, чтобы аутентифицированный principal уже находился в контексте.
 
 #### `(l *Limiter) Middleware() web.Middleware`
 

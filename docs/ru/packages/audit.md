@@ -12,18 +12,22 @@
 
 ```go
 type Event struct {
-	Time      time.Time         `json:"time"`
-	Actor     string            `json:"actor"`
-	Action    string            `json:"action"`
-	Resource  string            `json:"resource"`
-	Result    string            `json:"result"`
-	RequestID string            `json:"request_id"`
-	IP        string            `json:"ip"`
-	Metadata  map[string]string `json:"metadata,omitempty"`
+	Time       time.Time         `json:"time"`
+	Actor      string            `json:"actor"`
+	TenantID   string            `json:"tenant_id,omitempty"`
+	Action     string            `json:"action"`
+	Resource   string            `json:"resource"`
+	Result     string            `json:"result"`
+	PolicyHash string            `json:"policy_hash,omitempty"`
+	RuleID     string            `json:"rule_id,omitempty"`
+	Verdict    string            `json:"verdict,omitempty"`
+	RequestID  string            `json:"request_id"`
+	IP         string            `json:"ip"`
+	Metadata   map[string]string `json:"metadata,omitempty"`
 }
 ```
 
-Поля `Time`, `Actor`, `RequestID` и `IP` заполняются автоматически в `Logger.Log`, если они пусты. `Metadata` маскируется перед записью в приёмник.
+Поля `Time`, `Actor`, `RequestID` и `IP` заполняются автоматически в `Logger.Log`, если они пусты. Необязательные поля `TenantID`, `PolicyHash`, `RuleID` и `Verdict` фиксируют контекст политики и выводятся в `NewSlogSink`, если не пусты. `Metadata` маскируется перед записью в приёмник.
 
 ### `Sink`
 

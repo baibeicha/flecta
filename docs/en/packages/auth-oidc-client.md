@@ -72,17 +72,25 @@ Parameters for RFC 8693 token exchange.
 
 ```go
 type TokenExchange struct {
-    SubjectToken     string
-    SubjectTokenType string
-    Audience         string
-    Scopes           []string
+    SubjectToken       string
+    SubjectTokenType   string
+    Resource           string
+    Audience           string
+    Scopes             []string
+    RequestedTokenType string
+    ActorToken         string
+    ActorTokenType     string
 }
 ```
 
 - `SubjectToken`: Token to exchange (required).
 - `SubjectTokenType`: Defaults to `urn:ietf:params:oauth:token-type:access_token`.
+- `Resource`: Optional target resource URI.
 - `Audience`: Optional target audience.
 - `Scopes`: Optional requested scopes.
+- `RequestedTokenType`: Optional requested token type URI.
+- `ActorToken`: Optional actor token for delegation.
+- `ActorTokenType`: Optional actor token type URI.
 
 ### `Clients`
 

@@ -8,6 +8,10 @@
 
 - `DefaultTable = "flecta_inbox"` — имя таблицы дедупликации по умолчанию.
 
+## Функции
+
+- `func CreateTableSQL(table string) string` — возвращает SQL `CREATE TABLE IF NOT EXISTS` для таблицы идемпотентности (совместим с PostgreSQL и SQLite; при пустом или некорректном имени используется `DefaultTable`).
+
 ## Типы
 
 ### Inbox
@@ -18,5 +22,7 @@
   - `(true, nil)` — `fn` выполнен и транзакция закоммичена;
   - `(false, nil)` — ключ уже был обработан (дубликат);
   - `(false, err)` — ошибка вставки ключа или `fn`; транзакция откатывается целиком.
+- `func (i *Inbox) Handled(ctx context.Context, key string) (bool, error)` — сообщает, был ли уже обработан ключ `key`.
+- `func (i *Inbox) EnsureTable(ctx context.Context) error` — создаёт таблицу ключей с помощью `CreateTableSQL`.
 - `func (i *Inbox) Migrate(ctx context.Context) error` — создаёт таблицу ключей для текущего SQL-диалекта.
 - `func (i *Inbox) Table() string` — возвращает имя таблицы ключей.

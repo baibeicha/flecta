@@ -50,7 +50,9 @@ Manages a `trectacore.Engine` within a `flecta` application lifecycle.
 - `func NewServiceWithOptions(deps ServiceDeps, opts ...Option) (*Service, error)` — Constructs a `Service` configured with `opts`.
 - `func WithConfig(cfg *tc.Config) Option` — Overrides the DI-bound `"trecta"` config section with `cfg`.
 - `func WithTransportRegistry(reg *transport.Registry) Option` — Sets an explicit `transport.Registry` for the `Engine`.
-- `func WithRegistryHook(fn func(*transport.Registry)) Option` — Registers a callback invoked on `transport.Registry` before `Engine` construction.
+- `func WithRegistryHook(fn func(*transport.Registry)) Option` — Registers a callback invoked on `transport.Registry` (defaulting to `presets.DefaultRegistry()`) before `Engine` construction.
+- `func WithInboundRegistry(reg *inbound.Registry) Option` — Sets an explicit `inbound.Registry` for the `Engine`.
+- `func WithInboundRegistryHook(fn func(*inbound.Registry)) Option` — Registers a callback invoked on `inbound.Registry` (defaulting to `presets.DefaultInboundRegistry()`) before `Engine` construction.
 - `func WithEngineOptions(opts ...tc.Option) Option` — Appends low-level `trectacore.Option` values passed to `trectacore.New`.
 - `func WithClientOptions(opts ...tc.ClientOption) Option` — Appends default `trectacore.ClientOption` values used by `RoundTripper` and `HTTPClient`.
 - `func WithDialOptions(opts ...tc.DialOption) Option` — Appends default `trectacore.DialOption` values used by `DialContext`.

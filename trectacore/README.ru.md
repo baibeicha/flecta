@@ -1,6 +1,6 @@
 # flecta/trectacore
 
-`github.com/baibeicha/flecta/trectacore` — адаптер DI-модуля `flecta` для `github.com/baibeicha/trectacore`.
+`github.com/baibeicha/flecta/trectacore` — адаптер DI-модуля `flecta` для `github.com/baibeicha/trectacore` (`v0.3.0-b.1`).
 
 ## Возможности
 
@@ -10,7 +10,8 @@
 - При `Init` подписывается на `Engine.SubscribeEvents(ctx)` и пересылает `pipeline.TrafficEvent` в `flecta/events.Bus` (если шина присутствует в DI).
 - Регистрирует проверку `"trectacore"` в `flecta/web/health.Registry` (если реестр присутствует в DI).
 - Корректно вызывает `Engine.Shutdown(ctx)` при завершении работы приложения.
-- Оставляет `trectacore/xtransports` опциональным через `WithRegistryHook` / `WithTransportRegistry`, чтобы сервисы не тянули `gvisor` и `utls` без явного включения.
+- Оставляет `trectacore/xtransports` опциональным через `WithRegistryHook` / `WithTransportRegistry` (по умолчанию используется `presets.DefaultRegistry()` при задании хуков), чтобы сервисы не тянули `gvisor` и `utls` без явного включения.
+- Поддерживает настройку inbound-слушателей через `WithInboundRegistry` / `WithInboundRegistryHook` (по умолчанию используется `presets.DefaultInboundRegistry()` при задании хуков).
 
 ## Использование
 
@@ -52,5 +53,15 @@ import (
 
 ft.Module(
 	ft.WithRegistryHook(xtransports.RegisterAll),
+)
+```
+
+### Настройка inbound-слушателей
+
+```go
+ft.Module(
+	ft.WithInboundRegistryHook(func(reg *inbound.Registry) {
+		// регистрация пользовательских inbound-протоколов поверх presets.DefaultInboundRegistry()
+	}),
 )
 ```

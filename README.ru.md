@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-**flecta** — модульный фреймворк для веб-приложений и микросервисов на Go 1.27:
+**flecta** — модульный фреймворк для веб-приложений и микросервисов на Go 1.27.5:
 DI-контейнер на `reflect`, децентрализованный конфиг под неймспейсом `flecta.*`,
 типизированная внутрипроцессная шина событий, HTTP-слой с собственным trie-роутером
 и набор модулей-драйверов под каждую внешнюю интеграцию (auth, SQL/NoSQL, кэш,
@@ -80,7 +80,7 @@ type Server struct {
 ## Принципы
 
 1. **Zero-dep core.** Корневой `go.mod` не содержит ни одного `require` — только
-   `module` и `go 1.27`. Пакеты ядра (`flecta`, `flecta/di`, `flecta/events`,
+   `module` и `go 1.27.5`. Пакеты ядра (`flecta`, `flecta/di`, `flecta/events`,
    `flecta/config`, `flecta/log`, `flecta/web`, `flecta/db`, `flecta/cache`,
    `flecta/broker`, `flecta/httpc`, `flecta/stream`, `flecta/resilience`,
    `flecta/outbox`, `flecta/inbox`, `flecta/discovery`, `flecta/lifecycle`)
@@ -94,7 +94,7 @@ type Server struct {
    (`flecta.Auto[T]`), зависимости резолвятся по типу с авто-биндингом интерфейсов
    по единственному реализатору. Есть `Scoped()` (per-request/tenant), `Decorate`,
    `Mock`, именованные и групповые зависимости, `Init(ctx)`/`Shutdown(ctx)`.
-4. **Go 1.27.** Используются дженерики и generic-методы (`flecta.Of`, `db.Query[T]`,
+4. **Go 1.27.5.** Используются дженерики и generic-методы (`flecta.Of`, `db.Query[T]`,
    `stream.Stream[T].Filter`), итераторы `iter.Seq`, `encoding/json/v2`
    (`RejectUnknownMembers`, `Deterministic`) и `testing/synctest` в тестах. Требование
    зафиксировано и в `go.mod`, и в CLI (`flecta doctor` проверяет версию).
@@ -180,7 +180,7 @@ CLI и примеры: `cmd/flecta` (команды `new`, `doctor`, `version`),
 
 ## Быстрый старт
 
-Нужен Go 1.27+ (`go version`). Дальше — из корня этого репозитория.
+Нужен Go 1.27.5+ (`go version`). Дальше — из корня этого репозитория.
 
 ### 1. Сгенерировать проект
 
@@ -319,15 +319,16 @@ if err := lifecycle.Run(app,
 
 ## Версионирование и совместимость
 
-- **Версионированные модули (`v0.1.0-b.1`).** Корневой модуль (`github.com/baibeicha/flecta`)
+- **Версионированные модули (`v0.2.0-b.2`).** Корневой модуль (`github.com/baibeicha/flecta`)
   и отдельные подмодули — `auth`, `auth/oidc`, `auth/storeredis`,
   `cache/{cached,memory,redis}`, `config/{yaml,toml,vault,consul}`,
   `db/{sqlite,postgres,mysql,mongo,qb}`, `broker/{kafka,nats,rabbitmq}`, `grpc`,
   `otel`, `web/websocket`, `web/ratelimit/redis`, `goatui` и
-  `github.com/baibeicha/flecta/trectacore` — версионированы на `v0.1.0-b.1` и
-  подключаются напрямую через `go get` без директив `replace`.
+  `github.com/baibeicha/flecta/trectacore` — версионированы (`v0.2.0-b.2` для корневого
+  модуля и основных подмодулей) и подключаются напрямую через `go get` без
+  директив `replace`.
 - **`go.work` — только для разработки этого репозитория**; приложению он не нужен.
-- **Совместимость по Go.** Все модули требуют `go 1.27`. Использование дженериков,
+- **Совместимость по Go.** Все модули требуют `go 1.27.5`. Использование дженериков,
   generic-методов и `encoding/json/v2` означает, что на более старых тулчейнах код
   не соберётся.
 - **Проверки.** `go vet` + `go test -race` по каждому модулю из `go.work` гоняет

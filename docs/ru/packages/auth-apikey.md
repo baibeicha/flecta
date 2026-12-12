@@ -2,7 +2,7 @@
 
 Путь импорта: `github.com/baibeicha/flecta/auth/apikey`
 
-Аутентификация по API-ключам для `flecta/web`. Ключи имеют формат `flk_<id>_<secret>`, где `id` — случайный 16-байтный hex-идентификатор, а `secret` — 32 случайных байта в base64url без padding. В хранилище сохраняется только SHA-256 хэш секрета в hex; открытый секрет возвращается один раз в `Issue`.
+Аутентификация по API-ключам для `flecta/web`. Ключи поддерживают форматы `flk_<id>_<secret>` (где `id` — случайный 16-байтный hex-идентификатор) и `flk__<id>.<secret>`, где `secret` — 32 случайных байта в base64url без padding. В хранилище сохраняется только SHA-256 хэш секрета в hex (или `hmac256:<hex>` HMAC-SHA256, если задан `Section.Pepper`); открытый секрет возвращается один раз в `Issue` / `IssueForTenant`.
 
 Middleware заполняет scoped-авторизацию `flecta/auth` (`auth.Set`) с приоритетом `6` (до middleware `auth`), поэтому ключи работают совместно с правилами `auth` и гейтами `web` (`HasRole`, `HasScope`).
 
@@ -39,25 +39,49 @@ type Store interface {
 
 ```go
 type Key struct {
-    ID        string
-    Name      string
-    Hash      string // sha256(secret), hex
-    Roles     []string
-    Scopes    []string
-    ExpiresAt time.Time
-    CreatedAt time.Time
-    Revoked   bool
+    ID         string
+    TenantID   string
+    Prefix     string
+    Name       string
+    Hash       string // sha256(secret), hex или hmac256:<hex>
+    Roles      []string
+    Scopes     []string
+    ExpiresAt  time.Time
+    CreatedAt  time.Time
+    LastUsedAt time.Time
+    Revoked    bool
+    Metadata   map[string]string
 }
 ```
 
 - `ID`: Случайный 128-битный hex-идентификатор.
+- `TenantID`: Необязательный идентификатор тенанта (передаётся в `Principal.Extra["tenant_id"]`).
+- `Prefix`: Необязательный префикс ключа (передаётся в `Principal.Extra["key_prefix"]`).
 - `Name`: Читаемое имя ключа.
-- `Hash`: SHA-256 хэш секрета в нижнем регистре hex.
+- `Hash`: SHA-256 хэш секрета в нижнем регистре hex (или `hmac256:<hex>` при заданном `Pepper`).
 - `Roles`: Роли, назначаемые principal.
 - `Scopes`: Права (scopes), назначаемые principal.
 - `ExpiresAt`: Срок действия; нулевое значение означает бессрочный ключ.
 - `CreatedAt`: Время создания.
+- `LastUsedAt`: Время последнего использования ключа.
 - `Revoked`: Флаг отзыва ключа.
+- `Metadata`: Произвольные метаданные ключа.
+
+### `IssueRequest`
+
+Параметры выпуска API-ключа для тенанта через `Authenticator.IssueForTenant`.
+
+```go
+type IssueRequest struct {
+    TenantID string
+    Name     string
+    Prefix   string
+    Roles    []string
+    Scopes   []string
+    Metadata map[string]string
+    TTL      time.Duration
+}
+```
 
 ### `Section`
 
@@ -65,11 +89,13 @@ type Key struct {
 
 ```go
 type Section struct {
-    Header string `json:"header" default:"X-API-Key"`
+    Header string        `json:"header" default:"X-API-Key"`
+    Pepper config.Secret `json:"pepper"`
 }
 ```
 
 - `Header`: Имя HTTP-заголовка, из которого читается ключ (по умолчанию `"X-API-Key"`).
+- `Pepper`: Необязательный секрет для HMAC-SHA256 хэширования ключей (`hmac256:<hex>`). При проверке поддерживается откат к обычному SHA-256 для legacy-ключей.
 
 ### `Authenticator`
 
@@ -81,9 +107,12 @@ type Section struct {
 
 #### Методы `Authenticator`
 
+- `Header() string`: Возвращает настроенное имя HTTP-заголовка для API-ключа (по умолчанию `"X-API-Key"`).
+- `Verify(ctx context.Context, raw string) (*auth.Principal, error)`: Проверяет сырой API-ключ (`flk_<id>_<secret>` или `flk__<id>.<secret>`) и возвращает `*auth.Principal`, не требуя активного `web.Scope` в `ctx`.
 - `Issue(ctx context.Context, name string, roles, scopes []string, ttl time.Duration) (id, secret string, err error)`: Генерирует новый ключ, сохраняет его хэш и возвращает `id` и `secret`. `ttl == 0` создаёт бессрочный ключ; отрицательный `ttl` возвращает ошибку.
+- `IssueForTenant(ctx context.Context, req IssueRequest) (id, secret string, err error)`: Генерирует ключ с расширенными атрибутами (`TenantID`, `Prefix`, `Metadata`, `Roles`, `Scopes`, `TTL`) и возвращает `id` и `secret`.
 - `MiddlewarePriority() int`: Возвращает `6`, чтобы middleware выполнялся до `auth`.
-- `Middleware() web.Middleware`: Читает ключ из `Section.Header`. Пустой заголовок пропускает запрос дальше. Невалидный, неизвестный, отозванный или истёкший ключ отклоняется с `401 Unauthorized` (`"invalid api key"`). Валидный ключ устанавливает `auth.Principal` с субъектом `"apikey:" + id`, ролями, правами и сроком действия ключа.
+- `Middleware() web.Middleware`: Читает ключ из `Section.Header`. Пустой заголовок пропускает запрос дальше. Невалидный, неизвестный, отозванный или истёкший ключ отклоняется с `401 Unauthorized` (`"invalid api key"`). Валидный ключ устанавливает `auth.Principal` с субъектом `"apikey:" + id`, `Extra["key_id"]`, `Extra["key_prefix"]`, опциональным `Extra["tenant_id"]`, ролями, правами и сроком действия ключа.
 
 ### `MemoryStore`
 
