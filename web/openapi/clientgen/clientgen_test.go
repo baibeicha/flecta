@@ -759,7 +759,7 @@ func TestGeneratedCodeBuilds(t *testing.T) {
 	if strings.ContainsAny(replacePath, " \t") {
 		replacePath = strconv.Quote(replacePath)
 	}
-	goMod := fmt.Sprintf("module clientgenbuild\n\ngo 1.27\n\nrequire github.com/baibeicha/flecta v0.0.0\n\nreplace github.com/baibeicha/flecta => %s\n", replacePath)
+	goMod := fmt.Sprintf("module clientgenbuild\n\ngo 1.27.5\n\nrequire github.com/baibeicha/flecta v0.0.0\n\nreplace github.com/baibeicha/flecta => %s\n", replacePath)
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(goMod), 0o644); err != nil {
 		t.Fatalf("write go.mod: %v", err)
 	}

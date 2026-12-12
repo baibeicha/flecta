@@ -1,6 +1,6 @@
 module github.com/baibeicha/flecta/db/qb
 
-go 1.27
+go 1.27.5
 
 require (
 	github.com/Masterminds/squirrel v1.5.4
