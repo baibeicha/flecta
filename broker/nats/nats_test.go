@@ -13,8 +13,10 @@ import (
 
 	"github.com/baibeicha/flecta"
 	"github.com/baibeicha/flecta/broker"
+	"github.com/baibeicha/flecta/config"
 	"github.com/baibeicha/flecta/di"
 	"github.com/nats-io/nats-server/v2/server"
+	natsc "github.com/nats-io/nats.go"
 )
 
 // Тесты поднимают встроенный NATS-сервер с JetStream. Если это невозможно
@@ -847,4 +849,43 @@ func contains(values []string, want string) bool {
 		}
 	}
 	return false
+}
+
+func TestConnectOptionsAuthAndTLS(t *testing.T) {
+	sec := &Section{
+		URL:      DefaultURL,
+		Stream:   DefaultStream,
+		TLS:      &TLSSection{Enabled: true, ServerName: "nats.internal", InsecureSkipVerify: true},
+		Token:    config.Secret("secret-tok"),
+		User:     "alice",
+		Password: config.Secret("hunter2"),
+	}
+	opts, err := connectOptions(sec)
+	if err != nil {
+		t.Fatalf("connectOptions: %v", err)
+	}
+	var no natsc.Options
+	for _, opt := range opts {
+		if err := opt(&no); err != nil {
+			t.Fatalf("apply option: %v", err)
+		}
+	}
+	if !no.Secure || no.TLSConfig == nil || no.TLSConfig.ServerName != "nats.internal" || !no.TLSConfig.InsecureSkipVerify {
+		t.Fatalf("unexpected TLS options: Secure=%v TLSConfig=%+v", no.Secure, no.TLSConfig)
+	}
+	if no.Token != "secret-tok" {
+		t.Fatalf("Token = %q, want secret-tok", no.Token)
+	}
+	if no.User != "alice" || no.Password != "hunter2" {
+		t.Fatalf("User/Password = %q/%q, want alice/hunter2", no.User, no.Password)
+	}
+}
+
+func TestConnectOptionsInvalidTLS(t *testing.T) {
+	_, err := connectOptions(&Section{
+		TLS: &TLSSection{CertFile: "only-cert.pem"},
+	})
+	if err == nil {
+		t.Fatal("expected error when cert_file set without key_file")
+	}
 }

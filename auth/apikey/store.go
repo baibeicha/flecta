@@ -3,6 +3,7 @@ package apikey
 import (
 	"context"
 	"errors"
+	"maps"
 	"sort"
 	"sync"
 )
@@ -111,5 +112,6 @@ func cloneKey(k *Key) *Key {
 	c := *k
 	c.Roles = append([]string(nil), k.Roles...)
 	c.Scopes = append([]string(nil), k.Scopes...)
+	c.Metadata = maps.Clone(k.Metadata)
 	return &c
 }

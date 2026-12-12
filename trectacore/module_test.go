@@ -14,6 +14,7 @@ import (
 	ft "github.com/baibeicha/flecta/trectacore"
 	"github.com/baibeicha/flecta/web/health"
 	tc "github.com/baibeicha/trectacore"
+	"github.com/baibeicha/trectacore/inbound"
 	"github.com/baibeicha/trectacore/pipeline"
 	"github.com/baibeicha/trectacore/transport"
 )
@@ -173,5 +174,36 @@ func TestEnableIdempotentAndDefaultConfig(t *testing.T) {
 	}
 	if svc.HTTPClient() == nil {
 		t.Fatal("expected non-nil HTTPClient")
+	}
+}
+
+func TestWithInboundRegistryAndHook(t *testing.T) {
+	customReg := inbound.NewRegistry()
+	var hookReg *inbound.Registry
+
+	app := flecta.New(
+		ft.Module(
+			ft.WithConfig(tc.DefaultConfig()),
+			ft.WithInboundRegistry(customReg),
+			ft.WithInboundRegistryHook(func(r *inbound.Registry) {
+				hookReg = r
+			}),
+		),
+	)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := app.Build(ctx); err != nil {
+		t.Fatalf("app.Build: %v", err)
+	}
+	defer func() {
+		if err := app.Close(context.Background()); err != nil {
+			t.Fatalf("app.Close: %v", err)
+		}
+	}()
+
+	if hookReg != customReg {
+		t.Fatalf("WithInboundRegistryHook got %p, want %p", hookReg, customReg)
 	}
 }

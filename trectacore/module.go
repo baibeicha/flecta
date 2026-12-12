@@ -15,6 +15,7 @@ import (
 	"github.com/baibeicha/flecta/events"
 	"github.com/baibeicha/flecta/web/health"
 	tc "github.com/baibeicha/trectacore"
+	"github.com/baibeicha/trectacore/inbound"
 	"github.com/baibeicha/trectacore/pipeline"
 	"github.com/baibeicha/trectacore/transport"
 )
@@ -22,13 +23,15 @@ import (
 const healthCheckName = "trectacore"
 
 type options struct {
-	cfg           *tc.Config
-	hasCfg        bool
-	registry      *transport.Registry
-	registryHooks []func(*transport.Registry)
-	engineOpts    []tc.Option
-	clientOpts    []tc.ClientOption
-	dialOpts      []tc.DialOption
+	cfg                  *tc.Config
+	hasCfg               bool
+	registry             *transport.Registry
+	registryHooks        []func(*transport.Registry)
+	inboundRegistry      *inbound.Registry
+	inboundRegistryHooks []func(*inbound.Registry)
+	engineOpts           []tc.Option
+	clientOpts           []tc.ClientOption
+	dialOpts             []tc.DialOption
 }
 
 // Option configures the trectacore flecta module and Service.
@@ -56,6 +59,23 @@ func WithRegistryHook(fn func(*transport.Registry)) Option {
 	return func(o *options) {
 		if fn != nil {
 			o.registryHooks = append(o.registryHooks, fn)
+		}
+	}
+}
+
+// WithInboundRegistry sets an explicit inbound.Registry for the Engine.
+func WithInboundRegistry(reg *inbound.Registry) Option {
+	return func(o *options) {
+		o.inboundRegistry = reg
+	}
+}
+
+// WithInboundRegistryHook registers a callback invoked on the inbound.Registry
+// before Engine construction.
+func WithInboundRegistryHook(fn func(*inbound.Registry)) Option {
+	return func(o *options) {
+		if fn != nil {
+			o.inboundRegistryHooks = append(o.inboundRegistryHooks, fn)
 		}
 	}
 }
@@ -176,6 +196,16 @@ func NewServiceWithOptions(deps ServiceDeps, opts ...Option) (*Service, error) {
 			hook(reg)
 		}
 		engineOpts = append(engineOpts, tc.WithTransportRegistry(reg))
+	}
+	if o.inboundRegistry != nil || len(o.inboundRegistryHooks) > 0 {
+		reg := o.inboundRegistry
+		if reg == nil {
+			reg = tc.DefaultInboundRegistry()
+		}
+		for _, hook := range o.inboundRegistryHooks {
+			hook(reg)
+		}
+		engineOpts = append(engineOpts, tc.WithInboundRegistry(reg))
 	}
 	engineOpts = append(engineOpts, o.engineOpts...)
 

@@ -65,9 +65,9 @@ func (a *Authenticator) Middleware() web.Middleware {
 	}
 }
 
-// parseKey разбирает flk_<id>_<secret>. id должен быть непустым hex;
-// секрет — непустым (он может содержать '_' из base64url, поэтому
-// разделитель ищется только один раз).
+// parseKey разбирает flk_<id>_<secret> (id должен быть непустым hex) и
+// flk__<id>.<secret> (id и secret непустые). Секрет может содержать '_' или '.'
+// из base64url, поэтому разделитель ищется только один раз.
 func parseKey(v string) (id, secret string, ok bool) {
 	if len(v) <= len(keyPrefix) || len(v) > maxKeyLen {
 		return "", "", false
@@ -75,6 +75,13 @@ func parseKey(v string) (id, secret string, ok bool) {
 	rest, found := strings.CutPrefix(v, keyPrefix)
 	if !found {
 		return "", "", false
+	}
+	if dotted, isDotted := strings.CutPrefix(rest, "_"); isDotted {
+		id, secret, found = strings.Cut(dotted, ".")
+		if !found || id == "" || secret == "" {
+			return "", "", false
+		}
+		return id, secret, true
 	}
 	id, secret, found = strings.Cut(rest, "_")
 	if !found || id == "" || secret == "" {

@@ -41,16 +41,28 @@ func (s *slogSink) Write(ctx context.Context, ev Event) error {
 		ctx = context.Background()
 	}
 
-	attrs := make([]any, 0, 16)
+	attrs := make([]any, 0, 24)
 	attrs = append(attrs, "event_time", ev.Time.UTC().Format(time.RFC3339))
 	if ev.Actor != "" {
 		attrs = append(attrs, "actor", ev.Actor)
+	}
+	if ev.TenantID != "" {
+		attrs = append(attrs, "tenant_id", ev.TenantID)
 	}
 	attrs = append(attrs,
 		"action", ev.Action,
 		"resource", ev.Resource,
 		"result", ev.Result,
 	)
+	if ev.PolicyHash != "" {
+		attrs = append(attrs, "policy_hash", ev.PolicyHash)
+	}
+	if ev.RuleID != "" {
+		attrs = append(attrs, "rule_id", ev.RuleID)
+	}
+	if ev.Verdict != "" {
+		attrs = append(attrs, "verdict", ev.Verdict)
+	}
 	if ev.RequestID != "" {
 		attrs = append(attrs, "request_id", ev.RequestID)
 	}

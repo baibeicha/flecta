@@ -1004,3 +1004,43 @@ func TestMiddlewareFailClosed(t *testing.T) {
 		t.Fatalf("Retry-After = %q, want 1", h)
 	}
 }
+
+type structPrincipal struct {
+	Subject string
+}
+
+func (*structPrincipal) Authorities() []string { return nil }
+
+func TestMiddlewareAfterAuthAndStructSubjectFallback(t *testing.T) {
+	f := newFakeClient()
+	ipLim := mustLimiter(t, f, &rlredis.Section{RPS: 1, Burst: 1, KeyBy: "ip"}, nil)
+	if ipLim.MiddlewareAfterAuth() {
+		t.Fatal("ip limiter MiddlewareAfterAuth() = true, want false")
+	}
+	var nilLim *rlredis.Limiter
+	if nilLim.MiddlewareAfterAuth() {
+		t.Fatal("nil limiter MiddlewareAfterAuth() = true, want false")
+	}
+
+	subjLim := mustLimiter(t, f, &rlredis.Section{RPS: 1, Burst: 1, KeyBy: "subject"}, nil)
+	if !subjLim.MiddlewareAfterAuth() {
+		t.Fatal("subject limiter MiddlewareAfterAuth() = false, want true")
+	}
+
+	ctx := web.WithPrincipal(context.Background(), &structPrincipal{Subject: "user-42"})
+	req := httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx)
+	req.RemoteAddr = "192.0.2.99:1234"
+
+	rec := httptest.NewRecorder()
+	subjLim.Middleware()(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.evals) == 0 || len(f.evals[0].keys) != 1 || f.evals[0].keys[0] != "flecta:rl:subject:user-42" {
+		t.Fatalf("unexpected bucket key: %+v", f.evals)
+	}
+}

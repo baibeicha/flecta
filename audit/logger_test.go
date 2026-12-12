@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -224,5 +225,41 @@ func TestLoggerRedactsSensitiveMetadata(t *testing.T) {
 	}
 	if in["password"] != "p" || in["token"] != "t" {
 		t.Fatalf("caller metadata was mutated: %v", in)
+	}
+}
+
+func TestEventPolicyFieldsAndJSONOmitEmpty(t *testing.T) {
+	ev := Event{
+		Time:       testTime,
+		Actor:      "user:1",
+		TenantID:   "t-123",
+		Action:     "egress.request",
+		Resource:   "https://api.openai.com/v1/chat",
+		Result:     ResultSuccess,
+		PolicyHash: "sha256:abc",
+		RuleID:     "rule-42",
+		Verdict:    "allow",
+	}
+	raw, err := json.Marshal(ev)
+	if err != nil {
+		t.Fatalf("Marshal: %v", err)
+	}
+	s := string(raw)
+	for _, want := range []string{`"tenant_id":"t-123"`, `"policy_hash":"sha256:abc"`, `"rule_id":"rule-42"`, `"verdict":"allow"`} {
+		if !strings.Contains(s, want) {
+			t.Errorf("JSON %s missing %s", s, want)
+		}
+	}
+
+	empty := Event{Time: testTime, Action: "ping", Result: ResultSuccess}
+	rawEmpty, err := json.Marshal(empty)
+	if err != nil {
+		t.Fatalf("Marshal empty: %v", err)
+	}
+	sEmpty := string(rawEmpty)
+	for _, omit := range []string{"tenant_id", "policy_hash", "rule_id", "verdict"} {
+		if strings.Contains(sEmpty, omit) {
+			t.Errorf("JSON %s should omit empty %s", sEmpty, omit)
+		}
 	}
 }

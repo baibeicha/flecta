@@ -110,7 +110,7 @@ func GetOrLoad[T any](ctx context.Context, c Cache, key string, ttl time.Duratio
 		return v, nil
 	}
 
-	v, err := flight.Do(key, func() (any, error) {
+	v, err := flight.DoContext(ctx, key, func() (any, error) {
 		start := time.Now()
 		loaded, err := load(ctx)
 		Notify(ctx, Event{

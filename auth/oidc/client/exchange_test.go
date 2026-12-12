@@ -231,6 +231,41 @@ func TestExchangeExplicitSubjectTokenType(t *testing.T) {
 	if req.form.Has("scope") {
 		t.Errorf("scope = %q, want it omitted", req.form.Get("scope"))
 	}
+	for _, field := range []string{"resource", "requested_token_type", "actor_token", "actor_token_type"} {
+		if req.form.Has(field) {
+			t.Errorf("%s = %q, want it omitted", field, req.form.Get(field))
+		}
+	}
+}
+
+func TestExchangeRFC8693OptionalFields(t *testing.T) {
+	srv := newExchangeServer(t)
+	srv.setReply(map[string]any{"access_token": "delegated-token", "token_type": "Bearer"})
+	clients := newExchangeClients(t, srv, nil)
+
+	_, err := clients.Exchange(context.Background(), "exchange", TokenExchange{
+		SubjectToken:       "subject-tok",
+		Resource:           "https://resource.example.com/api",
+		RequestedTokenType: "urn:ietf:params:oauth:token-type:access_token",
+		ActorToken:         "actor-tok",
+		ActorTokenType:     "urn:ietf:params:oauth:token-type:jwt",
+	})
+	if err != nil {
+		t.Fatalf("Exchange: %v", err)
+	}
+
+	req := srv.lastForm(t)
+	checks := map[string]string{
+		"resource":             "https://resource.example.com/api",
+		"requested_token_type": "urn:ietf:params:oauth:token-type:access_token",
+		"actor_token":          "actor-tok",
+		"actor_token_type":     "urn:ietf:params:oauth:token-type:jwt",
+	}
+	for k, want := range checks {
+		if got := req.form.Get(k); got != want {
+			t.Errorf("%s = %q, want %q", k, got, want)
+		}
+	}
 }
 
 func TestExchangeNoSecret(t *testing.T) {

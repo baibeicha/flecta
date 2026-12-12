@@ -623,4 +623,70 @@ func TestAuthenticatorVerifyDirect(t *testing.T) {
 	if _, err := a.Verify(ctx, keyPrefix+id+"_"+corruptSecret(secret)); err == nil {
 		t.Fatal("expected Verify to reject corrupted secret")
 	}
+
+	// Dotted format: flk__<id>.<secret>
+	p2, err := a.Verify(ctx, "flk__"+id+"."+secret)
+	if err != nil {
+		t.Fatalf("Verify dotted format: %v", err)
+	}
+	if p2.Subject != "apikey:"+id {
+		t.Fatalf("dotted Subject = %q, want %q", p2.Subject, "apikey:"+id)
+	}
+}
+
+func TestDottedKeyFormatAndFields(t *testing.T) {
+	app := newAuthApp(t)
+	store := NewMemoryStore()
+	a, err := New(store, &Section{})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	ctx := context.Background()
+	now := time.Now().Truncate(time.Second)
+
+	k := &Key{
+		ID:         "tenant-key-1",
+		TenantID:   "tenant-a",
+		Prefix:     "flk__",
+		Name:       "dotted",
+		Roles:      []string{"admin"},
+		Scopes:     []string{"read"},
+		CreatedAt:  now,
+		LastUsedAt: now,
+		Metadata:   map[string]string{"env": "prod"},
+	}
+	if err := store.Create(ctx, k, "my-secret-value"); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	// Mutating original metadata must not affect stored key.
+	k.Metadata["env"] = "mutated"
+
+	gotKey, err := store.GetByID(ctx, "tenant-key-1")
+	if err != nil {
+		t.Fatalf("GetByID: %v", err)
+	}
+	if gotKey.TenantID != "tenant-a" || gotKey.Prefix != "flk__" || !gotKey.LastUsedAt.Equal(now) {
+		t.Fatalf("unexpected key fields: %+v", gotKey)
+	}
+	if gotKey.Metadata["env"] != "prod" {
+		t.Fatalf("metadata = %v, want env=prod", gotKey.Metadata)
+	}
+
+	// Verify via Middleware with flk__<id>.<secret>
+	var s seen
+	req := apiKeyRequest(defaultHeader, "flk__tenant-key-1.my-secret-value")
+	rec := serveWithScope(app, a.Middleware(), capture(&s), req)
+	if rec.Code != http.StatusNoContent || !s.called || !s.authenticated {
+		t.Fatalf("dotted middleware auth failed: code=%d called=%v auth=%v", rec.Code, s.called, s.authenticated)
+	}
+	if s.subject != "apikey:tenant-key-1" {
+		t.Fatalf("subject = %q, want apikey:tenant-key-1", s.subject)
+	}
+
+	// Invalid dotted variants must be rejected.
+	for _, bad := range []string{"flk__.secret", "flk__tenant-key-1.", "flk__secret"} {
+		if _, _, ok := parseKey(bad); ok {
+			t.Fatalf("parseKey(%q) = ok, want false", bad)
+		}
+	}
 }

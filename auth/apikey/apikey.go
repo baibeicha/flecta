@@ -62,16 +62,20 @@ var ErrExists = errors.New("apikey: key already exists")
 
 // Key — сохранённый API-ключ. Секрет в Key не хранится: только Hash.
 type Key struct {
-	ID    string
-	Name  string
-	Hash  string // sha256(secret), hex
-	Roles []string
+	ID       string
+	TenantID string
+	Prefix   string
+	Name     string
+	Hash     string // sha256(secret), hex
+	Roles    []string
 	// Scopes — права ключа (scope:x в principal).
 	Scopes []string
 	// ExpiresAt — срок действия; zero означает «бессрочный».
-	ExpiresAt time.Time
-	CreatedAt time.Time
-	Revoked   bool
+	ExpiresAt  time.Time
+	CreatedAt  time.Time
+	LastUsedAt time.Time
+	Revoked    bool
+	Metadata   map[string]string
 }
 
 // Store хранит API-ключи. Реализация должна быть потокобезопасной.

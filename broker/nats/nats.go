@@ -58,10 +58,13 @@ package nats
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"log/slog"
 	neturl "net/url"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -71,6 +74,7 @@ import (
 
 	"github.com/baibeicha/flecta"
 	"github.com/baibeicha/flecta/broker"
+	"github.com/baibeicha/flecta/config"
 	natsc "github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -131,6 +135,88 @@ type Section struct {
 	Retries    int           `json:"retries" default:"3"`
 	RetryDelay time.Duration `json:"retry_delay" default:"1s"`
 	MaxAge     time.Duration `json:"max_age" default:"168h"`
+	TLS        *TLSSection   `json:"tls"`
+	CredsFile  string        `json:"creds_file"`
+	Token      config.Secret `json:"token"`
+	User       string        `json:"user"`
+	Password   config.Secret `json:"password"`
+}
+
+// TLSSection — параметры TLS-подключения к NATS.
+type TLSSection struct {
+	Enabled            bool   `json:"enabled"`
+	CAFile             string `json:"ca_file"`
+	CertFile           string `json:"cert_file"`
+	KeyFile            string `json:"key_file"`
+	ServerName         string `json:"server_name"`
+	InsecureSkipVerify bool   `json:"insecure_skip_verify"`
+}
+
+func (t *TLSSection) active() bool {
+	return t != nil && (t.Enabled || t.CAFile != "" || t.CertFile != "" || t.KeyFile != "" ||
+		t.ServerName != "" || t.InsecureSkipVerify)
+}
+
+func (s Section) tlsConfig() (*tls.Config, error) {
+	t := s.TLS
+	if !t.active() {
+		return nil, nil
+	}
+	conf := &tls.Config{
+		MinVersion: tls.VersionTLS12,
+		ServerName: t.ServerName,
+	}
+	if t.InsecureSkipVerify {
+		conf.InsecureSkipVerify = true
+	}
+	if t.CAFile != "" {
+		pem, err := os.ReadFile(t.CAFile)
+		if err != nil {
+			return nil, fmt.Errorf("broker/nats: tls: read ca_file: %w", err)
+		}
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(pem) {
+			return nil, errors.New("broker/nats: tls: invalid ca_file PEM")
+		}
+		conf.RootCAs = pool
+	}
+	if (t.CertFile == "") != (t.KeyFile == "") {
+		return nil, errors.New("broker/nats: tls: cert_file and key_file must be set together")
+	}
+	if t.CertFile != "" {
+		cert, err := tls.LoadX509KeyPair(t.CertFile, t.KeyFile)
+		if err != nil {
+			return nil, fmt.Errorf("broker/nats: tls: load key pair: %w", err)
+		}
+		conf.Certificates = []tls.Certificate{cert}
+	}
+	return conf, nil
+}
+
+func connectOptions(sec *Section) ([]natsc.Option, error) {
+	opts := []natsc.Option{
+		natsc.Name("flecta-broker/nats"),
+		natsc.Timeout(connectTimeout),
+		natsc.DrainTimeout(drainTimeout),
+		// Переподключение к NATS — штатная ситуация (рестарт сервера), а
+		// бесконечные попытки не дают брокеру «умереть» из-за одного разрыва.
+		natsc.MaxReconnects(-1),
+	}
+	if tlsCfg, err := sec.tlsConfig(); err != nil {
+		return nil, err
+	} else if tlsCfg != nil {
+		opts = append(opts, natsc.Secure(tlsCfg))
+	}
+	if sec.CredsFile != "" {
+		opts = append(opts, natsc.UserCredentials(sec.CredsFile))
+	}
+	if tok := sec.Token.Reveal(); tok != "" {
+		opts = append(opts, natsc.Token(tok))
+	}
+	if sec.User != "" || sec.Password.Reveal() != "" {
+		opts = append(opts, natsc.UserInfo(sec.User, sec.Password.Reveal()))
+	}
+	return opts, nil
 }
 
 // Broker — драйвер NATS JetStream.
@@ -185,14 +271,11 @@ func New(ctx context.Context, cfg *Section) (*Broker, error) {
 		return nil, fmt.Errorf("broker/nats: stream name %q: %w", sec.Stream, err)
 	}
 
-	nc, err := natsc.Connect(sec.URL,
-		natsc.Name("flecta-broker/nats"),
-		natsc.Timeout(connectTimeout),
-		natsc.DrainTimeout(drainTimeout),
-		// Переподключение к NATS — штатная ситуация (рестарт сервера), а
-		// бесконечные попытки не дают брокеру «умереть» из-за одного разрыва.
-		natsc.MaxReconnects(-1),
-	)
+	connOpts, err := connectOptions(sec)
+	if err != nil {
+		return nil, err
+	}
+	nc, err := natsc.Connect(sec.URL, connOpts...)
 	if err != nil {
 		// URL может содержать пароль (nats://user:password@host:4222), а
 		// ошибки подключения логируются. Не показываем его ни в своём
@@ -230,6 +313,8 @@ func normalizeSection(cfg *Section) (*Section, error) {
 		out.URL = DefaultURL
 	}
 	out.URL = strings.TrimSpace(out.URL)
+	out.CredsFile = strings.TrimSpace(out.CredsFile)
+	out.User = strings.TrimSpace(out.User)
 	if strings.TrimSpace(out.Stream) == "" {
 		out.Stream = DefaultStream
 	}

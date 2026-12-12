@@ -224,3 +224,124 @@ func TestObserverEvents(t *testing.T) {
 		t.Fatalf("load event missing: %+v", got)
 	}
 }
+
+func TestSingleflightForget(t *testing.T) {
+	c := newFakeCache()
+	started := make(chan struct{})
+	release := make(chan struct{})
+
+	var loads atomic.Int32
+	done1 := make(chan int, 1)
+	go func() {
+		v, err := GetOrLoad[int](context.Background(), c, "sf:forget", time.Minute, func(context.Context) (int, error) {
+			n := int(loads.Add(1))
+			if n == 1 {
+				close(started)
+				<-release
+			}
+			return n, nil
+		})
+		if err != nil {
+			t.Errorf("first load: %v", err)
+		}
+		done1 <- v
+	}()
+
+	<-started
+	ForgetFlight("sf:forget")
+
+	v2, err := GetOrLoad[int](context.Background(), c, "sf:forget", time.Minute, func(context.Context) (int, error) {
+		return int(loads.Add(1)), nil
+	})
+	if err != nil {
+		t.Fatalf("second load after ForgetFlight: %v", err)
+	}
+	if v2 != 2 {
+		t.Fatalf("second load = %d, want 2", v2)
+	}
+	close(release)
+	if v1 := <-done1; v1 != 1 {
+		t.Fatalf("first load = %d, want 1", v1)
+	}
+}
+
+func TestSingleflightPanicDoesNotDeadlockWaiters(t *testing.T) {
+	c := newFakeCache()
+	started := make(chan struct{})
+	release := make(chan struct{})
+
+	var wg sync.WaitGroup
+	wg.Add(2)
+
+	var leaderPanicked atomic.Bool
+	go func() {
+		defer wg.Done()
+		defer func() {
+			if recover() != nil {
+				leaderPanicked.Store(true)
+			}
+		}()
+		_, _ = GetOrLoad[int](context.Background(), c, "sf:panic", time.Minute, func(context.Context) (int, error) {
+			close(started)
+			<-release
+			panic("boom")
+		})
+	}()
+
+	<-started
+	var waiterPanicked atomic.Bool
+	go func() {
+		defer wg.Done()
+		defer func() {
+			if recover() != nil {
+				waiterPanicked.Store(true)
+			}
+		}()
+		_, _ = GetOrLoad[int](context.Background(), c, "sf:panic", time.Minute, func(context.Context) (int, error) {
+			return 99, nil
+		})
+	}()
+
+	// Give waiter a moment to block on the in-flight call, then trigger panic.
+	time.Sleep(15 * time.Millisecond)
+	close(release)
+	wg.Wait()
+
+	if !leaderPanicked.Load() || !waiterPanicked.Load() {
+		t.Fatalf("leaderPanicked=%v waiterPanicked=%v, want both true", leaderPanicked.Load(), waiterPanicked.Load())
+	}
+
+	// Subsequent call must succeed normally after panic cleanup.
+	v, err := GetOrLoad[int](context.Background(), c, "sf:panic", time.Minute, func(context.Context) (int, error) {
+		return 42, nil
+	})
+	if err != nil || v != 42 {
+		t.Fatalf("post-panic load = (%d, %v), want (42, nil)", v, err)
+	}
+}
+
+func TestSingleflightWaiterContextCancel(t *testing.T) {
+	c := newFakeCache()
+	started := make(chan struct{})
+	release := make(chan struct{})
+	defer close(release)
+
+	go func() {
+		_, _ = GetOrLoad[int](context.Background(), c, "sf:ctx", time.Minute, func(context.Context) (int, error) {
+			close(started)
+			<-release
+			return 1, nil
+		})
+	}()
+
+	<-started
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+
+	_, err := GetOrLoad[int](ctx, c, "sf:ctx", time.Minute, func(context.Context) (int, error) {
+		return 2, nil
+	})
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("waiter err = %v, want context.DeadlineExceeded", err)
+	}
+}

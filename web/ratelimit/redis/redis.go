@@ -57,6 +57,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -276,6 +277,14 @@ func NewWithClock(client redis.UniversalClient, cfg *Section, now func() time.Ti
 // MiddlewarePriority ставит лимитер после CORS.
 func (l *Limiter) MiddlewarePriority() int { return 20 }
 
+// MiddlewareAfterAuth сообщает серверу, что лимитер с key_by=subject должен
+// стоять после MWAuth: иначе principal ещё не в контексте, и ключ молча
+// деградирует до IP. Сервер web учитывает этот признак при вставке
+// провайдеров (MiddlewareProvider).
+func (l *Limiter) MiddlewareAfterAuth() bool {
+	return l != nil && l.keyBy == "subject"
+}
+
 // Middleware возвращает middleware, ограничивающее частоту запросов.
 //
 // Запросы из SkipPaths проходят без обращения к Redis. При ошибке Redis
@@ -414,14 +423,37 @@ func (l *Limiter) requestKey(r *http.Request) string {
 	ip := clientIP(r)
 	if l.keyBy == "subject" {
 		if p, ok := web.PrincipalFrom(r.Context()); ok {
-			if s, ok := p.(interface{ Subject() string }); ok {
-				if subject := strings.TrimSpace(s.Subject()); subject != "" {
-					return subjectPrefix + subject
-				}
+			if subject := principalSubject(p); subject != "" {
+				return subjectPrefix + subject
 			}
 		}
 	}
 	return ipPrefix + ip
+}
+
+// principalSubject возвращает subject principal: сначала через метод
+// Subject() (как в web.Principal-совместимых типах), затем через поле Subject
+// (так устроен auth.Principal). Reflect нужен, чтобы не зависеть от модуля
+// auth; для principal без subject возвращается пустая строка.
+func principalSubject(p web.Principal) string {
+	if s, ok := p.(interface{ Subject() string }); ok {
+		return strings.TrimSpace(s.Subject())
+	}
+	v := reflect.ValueOf(p)
+	for v.Kind() == reflect.Pointer || v.Kind() == reflect.Interface {
+		if v.IsNil() {
+			return ""
+		}
+		v = v.Elem()
+	}
+	if v.Kind() != reflect.Struct {
+		return ""
+	}
+	f := v.FieldByName("Subject")
+	if !f.IsValid() || f.Kind() != reflect.String || !f.CanInterface() {
+		return ""
+	}
+	return strings.TrimSpace(f.String())
 }
 
 // clientIP возвращает IP клиента по правилам web.ClientIP: X-Forwarded-For
