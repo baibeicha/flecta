@@ -42,19 +42,15 @@ func (a *Authenticator) Middleware() web.Middleware {
 			}
 
 			key, err := a.store.GetByID(r.Context(), id)
-			if err != nil || key == nil || key.Revoked || expired(key.ExpiresAt, time.Now()) || !secretMatches(key.Hash, secret) {
+			if err != nil || key == nil || key.Revoked || expired(key.ExpiresAt, time.Now()) || !a.secretMatches(key.Hash, secret) {
 				// Причина отказа не раскрывается: иначе по ответу можно
 				// отличить существующий id от несуществующего.
 				web.WriteError(w, r, web.Unauthorized("invalid api key"))
 				return
 			}
 
-			subject := "apikey:" + id
-			p := auth.NewPrincipal(subject).
-				WithRoles(key.Roles...).
-				WithScopes(key.Scopes...)
-			p.Expires = key.ExpiresAt
-			if err := auth.Set(r.Context(), p, subject, key.ExpiresAt); err != nil {
+			p := buildPrincipal(id, key)
+			if err := auth.Set(r.Context(), p, p.Subject, key.ExpiresAt); err != nil {
 				// auth не подключён или scope недоступен: это ошибка сборки
 				// приложения, а не клиента.
 				web.WriteError(w, r, web.StatusError(http.StatusInternalServerError, "auth subsystem is not initialized"))

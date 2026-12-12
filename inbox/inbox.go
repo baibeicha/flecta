@@ -68,6 +68,42 @@ func dialectNameOf(d *db.DB) string {
 // Table возвращает имя таблицы ключей.
 func (i *Inbox) Table() string { return i.table }
 
+// CreateTableSQL возвращает SQL для создания таблицы идемпотентности
+// (совместим с PostgreSQL и SQLite).
+func CreateTableSQL(table string) string {
+	if table == "" || !tableRe.MatchString(table) {
+		table = DefaultTable
+	}
+	return fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+	key TEXT PRIMARY KEY,
+	processed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+)`, table)
+}
+
+// EnsureTable создаёт таблицу ключей с помощью CreateTableSQL.
+func (i *Inbox) EnsureTable(ctx context.Context) error {
+	if i == nil || i.db == nil {
+		return errors.New("inbox: nil inbox")
+	}
+	_, err := i.db.Exec(ctx, CreateTableSQL(i.table))
+	return err
+}
+
+// Handled сообщает, был ли уже обработан ключ key.
+func (i *Inbox) Handled(ctx context.Context, key string) (bool, error) {
+	if i == nil || i.db == nil {
+		return false, errors.New("inbox: nil inbox")
+	}
+	if key == "" {
+		return false, errors.New("inbox: empty key")
+	}
+	n, err := i.db.QueryOne[int64](ctx, fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE %s = :key`, i.table, i.keyCol), db.Named{"key": key})
+	if err != nil {
+		return false, err
+	}
+	return n > 0, nil
+}
+
 // Migrate создаёт таблицу ключей под текущий диалект.
 func (i *Inbox) Migrate(ctx context.Context) error {
 	var ddl string

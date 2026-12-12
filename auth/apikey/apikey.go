@@ -22,17 +22,20 @@ package apikey
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 
 	"github.com/baibeicha/flecta"
 	"github.com/baibeicha/flecta/auth"
+	"github.com/baibeicha/flecta/config"
 	"github.com/baibeicha/flecta/web"
 )
 
@@ -93,6 +96,8 @@ type Store interface {
 type Section struct {
 	// Header — заголовок, из которого читается ключ.
 	Header string `json:"header" default:"X-API-Key"`
+	// Pepper — необязательный секрет для HMAC-SHA256 хэширования ключей.
+	Pepper config.Secret `json:"pepper"`
 }
 
 // Authenticator проверяет API-ключи и выдаёт их.
@@ -172,25 +177,59 @@ func (a *Authenticator) Verify(ctx context.Context, raw string) (*auth.Principal
 		return nil, errors.New("apikey: invalid api key")
 	}
 	key, err := a.store.GetByID(ctx, id)
-	if err != nil || key == nil || key.Revoked || expired(key.ExpiresAt, time.Now()) || !secretMatches(key.Hash, secret) {
+	if err != nil || key == nil || key.Revoked || expired(key.ExpiresAt, time.Now()) || !a.secretMatches(key.Hash, secret) {
 		return nil, errors.New("apikey: invalid api key")
 	}
+	return buildPrincipal(id, key), nil
+}
+
+// buildPrincipal собирает Principal из проверенного ключа и заполняет Extra.
+func buildPrincipal(id string, key *Key) *auth.Principal {
 	subject := "apikey:" + id
 	p := auth.NewPrincipal(subject).
 		WithRoles(key.Roles...).
 		WithScopes(key.Scopes...)
 	p.Expires = key.ExpiresAt
-	return p, nil
+	p.Extra = map[string]any{
+		"key_id":     id,
+		"key_prefix": key.Prefix,
+	}
+	if key.TenantID != "" {
+		p.Extra["tenant_id"] = key.TenantID
+	}
+	return p
+}
+
+// IssueRequest описывает параметры выпуска API-ключа для тенанта.
+type IssueRequest struct {
+	TenantID string
+	Name     string
+	Prefix   string
+	Roles    []string
+	Scopes   []string
+	Metadata map[string]string
+	TTL      time.Duration
 }
 
 // Issue создаёт ключ и возвращает его id и секрет. Секрет возвращается один
 // раз: в хранилище попадает только его хэш. ttl == 0 — бессрочный ключ,
 // отрицательный ttl — ошибка.
 func (a *Authenticator) Issue(ctx context.Context, name string, roles, scopes []string, ttl time.Duration) (id, secret string, err error) {
+	return a.IssueForTenant(ctx, IssueRequest{
+		Name:   name,
+		Roles:  roles,
+		Scopes: scopes,
+		TTL:    ttl,
+	})
+}
+
+// IssueForTenant создаёт ключ с расширенными атрибутами (включая TenantID,
+// Prefix и Metadata) и возвращает его id и секрет.
+func (a *Authenticator) IssueForTenant(ctx context.Context, req IssueRequest) (id, secret string, err error) {
 	if a == nil || a.store == nil {
 		return "", "", errors.New("apikey: authenticator is not configured")
 	}
-	if ttl < 0 {
+	if req.TTL < 0 {
 		return "", "", errors.New("apikey: ttl must not be negative")
 	}
 	if ctx == nil {
@@ -211,14 +250,17 @@ func (a *Authenticator) Issue(ctx context.Context, name string, roles, scopes []
 	now := time.Now()
 	k := &Key{
 		ID:        id,
-		Name:      name,
-		Hash:      hashSecret(secret),
-		Roles:     append([]string(nil), roles...),
-		Scopes:    append([]string(nil), scopes...),
+		TenantID:  req.TenantID,
+		Prefix:    req.Prefix,
+		Name:      req.Name,
+		Hash:      a.hashSecret(secret),
+		Roles:     append([]string(nil), req.Roles...),
+		Scopes:    append([]string(nil), req.Scopes...),
+		Metadata:  maps.Clone(req.Metadata),
 		CreatedAt: now,
 	}
-	if ttl > 0 {
-		k.ExpiresAt = now.Add(ttl)
+	if req.TTL > 0 {
+		k.ExpiresAt = now.Add(req.TTL)
 	}
 	if err := a.store.Create(ctx, k, secret); err != nil {
 		return "", "", fmt.Errorf("apikey: create: %w", err)
@@ -226,11 +268,56 @@ func (a *Authenticator) Issue(ctx context.Context, name string, roles, scopes []
 	return id, secret, nil
 }
 
+const hmacPrefix = "hmac256:"
+
+func (a *Authenticator) pepper() string {
+	if a == nil || a.cfg == nil {
+		return ""
+	}
+	return a.cfg.Pepper.Reveal()
+}
+
+func (a *Authenticator) hashSecret(secret string) string {
+	if p := a.pepper(); p != "" {
+		return hashSecretHMAC(secret, p)
+	}
+	return hashSecret(secret)
+}
+
+func (a *Authenticator) secretMatches(hash, secret string) bool {
+	return secretMatchesWithPepper(hash, secret, a.pepper())
+}
+
+// hashSecretHMAC возвращает "hmac256:<hex>" HMAC-SHA256(pepper, secret).
+func hashSecretHMAC(secret, pepper string) string {
+	mac := hmac.New(sha256.New, []byte(pepper))
+	mac.Write([]byte(secret))
+	return hmacPrefix + hex.EncodeToString(mac.Sum(nil))
+}
+
 // hashSecret возвращает lowercase hex SHA-256 секрета, как он был выдан
 // (то есть от base64url-строки, а не от декодированных байт).
 func hashSecret(secret string) string {
 	sum := sha256.Sum256([]byte(secret))
 	return hex.EncodeToString(sum[:])
+}
+
+// secretMatchesWithPepper проверяет HMAC-хэш (если задан префикс hmac256:)
+// или откатывается к обычному hex SHA-256 для legacy-ключей.
+func secretMatchesWithPepper(hash, secret, pepper string) bool {
+	if hexHash, isHMAC := strings.CutPrefix(hash, hmacPrefix); isHMAC {
+		if pepper == "" {
+			return false
+		}
+		want, err := hex.DecodeString(hexHash)
+		if err != nil || len(want) != sha256.Size {
+			return false
+		}
+		mac := hmac.New(sha256.New, []byte(pepper))
+		mac.Write([]byte(secret))
+		return subtleConstantTimeCompare(mac.Sum(nil), want)
+	}
+	return secretMatches(hash, secret)
 }
 
 // secretMatches сравнивает хэш из хранилища с секретом за постоянное время.

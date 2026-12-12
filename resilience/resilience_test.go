@@ -96,6 +96,54 @@ func TestBreakerOpensAndRecovers(t *testing.T) {
 	}
 }
 
+func TestBreakerResetAndCancelProbe(t *testing.T) {
+	b := NewBreaker(2, time.Minute)
+	now := time.Unix(1000, 0)
+	b.now = func() time.Time { return now }
+
+	// Open the breaker.
+	b.Failure()
+	b.Failure()
+	if b.State() != "open" || b.Allow() {
+		t.Fatalf("expected open breaker, state=%s", b.State())
+	}
+
+	// Move to half-open and start a probe.
+	now = now.Add(2 * time.Minute)
+	if !b.Allow() {
+		t.Fatal("half-open must allow first probe")
+	}
+	if b.State() != "half-open" {
+		t.Fatalf("expected half-open, got %s", b.State())
+	}
+	if b.Allow() {
+		t.Fatal("second concurrent probe must be blocked while probing")
+	}
+
+	// CancelProbe frees the probing slot so the next caller can probe.
+	b.CancelProbe()
+	if !b.Allow() {
+		t.Fatal("after CancelProbe, half-open must allow a new probe")
+	}
+	if b.Allow() {
+		t.Fatal("while new probe is active, concurrent probe must be blocked")
+	}
+
+	// Reset from half-open (or open) returns breaker to closed with zero failures.
+	b.Reset()
+	if b.State() != "closed" {
+		t.Fatalf("after Reset expected closed, got %s", b.State())
+	}
+	if !b.Allow() || !b.Allow() {
+		t.Fatal("closed breaker after Reset must allow calls")
+	}
+	// Verify failures counter was reset (1 failure must not open maxFailures=2 breaker).
+	b.Failure()
+	if b.State() != "closed" {
+		t.Fatalf("1 failure after Reset should stay closed, got %s", b.State())
+	}
+}
+
 func TestBreakerPolicyReturnsErrOpen(t *testing.T) {
 	p := New(CircuitBreaker(2, time.Minute))
 	boom := errors.New("boom")

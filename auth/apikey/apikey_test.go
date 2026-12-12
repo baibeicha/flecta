@@ -690,3 +690,122 @@ func TestDottedKeyFormatAndFields(t *testing.T) {
 		}
 	}
 }
+
+func TestPepperHMACAndLegacyFallback(t *testing.T) {
+	ctx := context.Background()
+	store := NewMemoryStore()
+	peppered, err := New(store, &Section{Pepper: "super-secret-pepper"})
+	if err != nil {
+		t.Fatalf("New peppered: %v", err)
+	}
+
+	id, secret, err := peppered.Issue(ctx, "hmac-key", []string{"admin"}, []string{"read"}, time.Hour)
+	if err != nil {
+		t.Fatalf("Issue: %v", err)
+	}
+	stored, err := store.GetByID(ctx, id)
+	if err != nil {
+		t.Fatalf("GetByID: %v", err)
+	}
+	if !strings.HasPrefix(stored.Hash, hmacPrefix) {
+		t.Fatalf("expected hmac256: prefix, got %q", stored.Hash)
+	}
+	if stored.Hash != hashSecretHMAC(secret, "super-secret-pepper") {
+		t.Fatalf("unexpected hmac hash %q", stored.Hash)
+	}
+
+	// Verify succeeds with matching pepper.
+	if _, err := peppered.Verify(ctx, keyPrefix+id+"_"+secret); err != nil {
+		t.Fatalf("Verify with matching pepper: %v", err)
+	}
+	// Wrong secret fails.
+	if _, err := peppered.Verify(ctx, keyPrefix+id+"_"+corruptSecret(secret)); err == nil {
+		t.Fatal("Verify must fail for wrong secret")
+	}
+
+	// Wrong or empty pepper fails for hmac256: key.
+	wrongPepper, _ := New(store, &Section{Pepper: "other-pepper"})
+	if _, err := wrongPepper.Verify(ctx, keyPrefix+id+"_"+secret); err == nil {
+		t.Fatal("Verify must fail with wrong pepper")
+	}
+	noPepper, _ := New(store, &Section{})
+	if _, err := noPepper.Verify(ctx, keyPrefix+id+"_"+secret); err == nil {
+		t.Fatal("Verify must fail when pepper is empty for hmac256 key")
+	}
+
+	// Legacy raw hex SHA-256 key still verifies even when pepper is configured.
+	legID, legSecret, err := noPepper.Issue(ctx, "legacy-key", []string{"reader"}, nil, time.Hour)
+	if err != nil {
+		t.Fatalf("legacy Issue: %v", err)
+	}
+	legStored, _ := store.GetByID(ctx, legID)
+	if strings.HasPrefix(legStored.Hash, hmacPrefix) {
+		t.Fatalf("legacy key must not have hmac prefix: %q", legStored.Hash)
+	}
+	if _, err := peppered.Verify(ctx, keyPrefix+legID+"_"+legSecret); err != nil {
+		t.Fatalf("peppered Verify must accept legacy SHA-256 hash: %v", err)
+	}
+}
+
+func TestIssueForTenantAndVerifyExtra(t *testing.T) {
+	ctx := context.Background()
+	store := NewMemoryStore()
+	a, err := New(store, &Section{Pepper: "tenant-pepper"})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+
+	id, secret, err := a.IssueForTenant(ctx, IssueRequest{
+		TenantID: "t-42",
+		Name:     "svc-a",
+		Prefix:   "flk_live_",
+		Roles:    []string{"service"},
+		Scopes:   []string{"jobs:write"},
+		Metadata: map[string]string{"tier": "pro"},
+		TTL:      time.Hour,
+	})
+	if err != nil {
+		t.Fatalf("IssueForTenant: %v", err)
+	}
+
+	k, err := store.GetByID(ctx, id)
+	if err != nil {
+		t.Fatalf("GetByID: %v", err)
+	}
+	if k.TenantID != "t-42" || k.Prefix != "flk_live_" || k.Metadata["tier"] != "pro" {
+		t.Fatalf("unexpected stored key: %+v", k)
+	}
+
+	p, err := a.Verify(ctx, keyPrefix+id+"_"+secret)
+	if err != nil {
+		t.Fatalf("Verify: %v", err)
+	}
+	if p.Extra["tenant_id"] != "t-42" {
+		t.Fatalf("Extra[tenant_id] = %v, want t-42", p.Extra["tenant_id"])
+	}
+	if p.Extra["key_id"] != id {
+		t.Fatalf("Extra[key_id] = %v, want %s", p.Extra["key_id"], id)
+	}
+	if p.Extra["key_prefix"] != "flk_live_" {
+		t.Fatalf("Extra[key_prefix] = %v, want flk_live_", p.Extra["key_prefix"])
+	}
+
+	// Without TenantID, tenant_id must not be set in Extra.
+	id2, secret2, err := a.Issue(ctx, "no-tenant", nil, nil, 0)
+	if err != nil {
+		t.Fatalf("Issue: %v", err)
+	}
+	p2, err := a.Verify(ctx, keyPrefix+id2+"_"+secret2)
+	if err != nil {
+		t.Fatalf("Verify no-tenant: %v", err)
+	}
+	if _, ok := p2.Extra["tenant_id"]; ok {
+		t.Fatalf("tenant_id should not be set when empty: %v", p2.Extra)
+	}
+	if p2.Extra["key_id"] != id2 {
+		t.Fatalf("Extra[key_id] = %v, want %s", p2.Extra["key_id"], id2)
+	}
+	if p2.Extra["key_prefix"] != "" {
+		t.Fatalf("Extra[key_prefix] = %v, want empty", p2.Extra["key_prefix"])
+	}
+}

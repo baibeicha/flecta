@@ -93,6 +93,26 @@ func (b *Breaker) Failure() {
 	}
 }
 
+// Reset переводит breaker в закрытое состояние и сбрасывает счётчик ошибок.
+func (b *Breaker) Reset() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.state = stateClosed
+	b.failures = 0
+	b.openedAt = time.Time{}
+	b.probing = false
+}
+
+// CancelProbe освобождает слот half-open пробы, если вызывающий отменил
+// операцию до фактического выполнения RPC.
+func (b *Breaker) CancelProbe() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.state == stateHalfOpen && b.probing {
+		b.probing = false
+	}
+}
+
 // State возвращает состояние: closed|open|half-open.
 func (b *Breaker) State() string {
 	b.mu.Lock()
