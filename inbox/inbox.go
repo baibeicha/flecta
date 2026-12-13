@@ -76,7 +76,7 @@ func CreateTableSQL(table string) string {
 	}
 	return fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
 	key TEXT PRIMARY KEY,
-	processed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+	created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 )`, table)
 }
 

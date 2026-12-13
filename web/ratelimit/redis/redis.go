@@ -431,14 +431,39 @@ func (l *Limiter) requestKey(r *http.Request) string {
 	return ipPrefix + ip
 }
 
-// principalSubject возвращает subject principal: сначала через метод
-// Subject() (как в web.Principal-совместимых типах), затем через поле Subject
-// (так устроен auth.Principal). Reflect нужен, чтобы не зависеть от модуля
-// auth; для principal без subject возвращается пустая строка.
+type subjectFieldInfo struct {
+	ok    bool
+	index []int
+}
+
+var subjectFieldCache sync.Map // map[reflect.Type]subjectFieldInfo
+
+// principalSubject возвращает subject principal: сначала через быстрый путь
+// интерфейсов Subject() / GetSubject(), затем (с кэшированием метаданных типа)
+// через строковое поле Subject (так устроен auth.Principal). Reflect нужен,
+// чтобы не зависеть от модуля auth; для principal без subject возвращается "".
 func principalSubject(p web.Principal) string {
+	if p == nil {
+		return ""
+	}
 	if s, ok := p.(interface{ Subject() string }); ok {
 		return strings.TrimSpace(s.Subject())
 	}
+	if s, ok := p.(interface{ GetSubject() string }); ok {
+		return strings.TrimSpace(s.GetSubject())
+	}
+
+	t := reflect.TypeOf(p)
+	info, ok := subjectFieldCache.Load(t)
+	if !ok {
+		info = resolveSubjectField(t)
+		subjectFieldCache.Store(t, info)
+	}
+	fi := info.(subjectFieldInfo)
+	if !fi.ok {
+		return ""
+	}
+
 	v := reflect.ValueOf(p)
 	for v.Kind() == reflect.Pointer || v.Kind() == reflect.Interface {
 		if v.IsNil() {
@@ -446,14 +471,21 @@ func principalSubject(p web.Principal) string {
 		}
 		v = v.Elem()
 	}
-	if v.Kind() != reflect.Struct {
-		return ""
+	return strings.TrimSpace(v.FieldByIndex(fi.index).String())
+}
+
+func resolveSubjectField(t reflect.Type) subjectFieldInfo {
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
 	}
-	f := v.FieldByName("Subject")
-	if !f.IsValid() || f.Kind() != reflect.String || !f.CanInterface() {
-		return ""
+	if t.Kind() != reflect.Struct {
+		return subjectFieldInfo{}
 	}
-	return strings.TrimSpace(f.String())
+	f, ok := t.FieldByName("Subject")
+	if !ok || f.Type.Kind() != reflect.String || !f.IsExported() {
+		return subjectFieldInfo{}
+	}
+	return subjectFieldInfo{ok: true, index: f.Index}
 }
 
 // clientIP возвращает IP клиента по правилам web.ClientIP: X-Forwarded-For

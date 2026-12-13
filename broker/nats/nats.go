@@ -563,17 +563,17 @@ func (b *Broker) Publish(ctx context.Context, msgs ...broker.Message) error {
 		ctx = context.Background()
 	}
 	start := time.Now()
-	err := b.publish(ctx, msgs)
+	msgErrs, err := b.publishBatch(ctx, msgs)
 	if len(msgs) > 0 {
 		elapsed := time.Since(start)
-		for _, msg := range msgs {
+		for i, msg := range msgs {
 			broker.NotifyObservers(ctx, broker.Event{
 				Broker:   brokerName,
 				Topic:    msg.Topic,
 				Op:       broker.OpPublish,
 				Attempt:  msg.Attempt,
 				Duration: elapsed,
-				Err:      err,
+				Err:      msgErrs[i],
 			})
 		}
 	}
@@ -583,41 +583,55 @@ func (b *Broker) Publish(ctx context.Context, msgs ...broker.Message) error {
 // publish публикует сообщения, не уведомляя Observer: DLQ-переопубликация
 // шлёт событие dlq сама. ctx должен быть непустым.
 func (b *Broker) publish(ctx context.Context, msgs []broker.Message) error {
+	_, err := b.publishBatch(ctx, msgs)
+	return err
+}
+
+func (b *Broker) publishBatch(ctx context.Context, msgs []broker.Message) ([]error, error) {
+	msgErrs := make([]error, len(msgs))
 	if b.closed.Load() {
-		return broker.ErrClosed
+		for i := range msgErrs {
+			msgErrs[i] = broker.ErrClosed
+		}
+		return msgErrs, broker.ErrClosed
 	}
 	if len(msgs) == 0 {
-		return nil
+		return msgErrs, nil
 	}
 
 	errs := make([]error, 0, len(msgs))
-	valid := make([]broker.Message, 0, len(msgs))
-	for _, msg := range msgs {
+	validIdx := make([]int, 0, len(msgs))
+	for i, msg := range msgs {
 		if err := validateMessage(msg); err != nil {
+			msgErrs[i] = err
 			errs = append(errs, err)
 			continue
 		}
-		valid = append(valid, msg)
+		validIdx = append(validIdx, i)
 	}
-	if len(valid) == 0 {
-		return errors.Join(errs...)
+	if len(validIdx) == 0 {
+		return msgErrs, errors.Join(errs...)
 	}
 
-	topics := make([]string, 0, len(valid))
-	for _, msg := range valid {
-		topics = append(topics, msg.Topic)
+	topics := make([]string, 0, len(validIdx))
+	for _, idx := range validIdx {
+		topics = append(topics, msgs[idx].Topic)
 	}
 	if err := b.ensureSubjects(ctx, topics...); err != nil {
+		for _, idx := range validIdx {
+			msgErrs[idx] = err
+		}
 		errs = append(errs, err)
-		return errors.Join(errs...)
+		return msgErrs, errors.Join(errs...)
 	}
 
-	for _, msg := range valid {
-		if err := b.publishOne(ctx, msg); err != nil {
+	for _, idx := range validIdx {
+		if err := b.publishOne(ctx, msgs[idx]); err != nil {
+			msgErrs[idx] = err
 			errs = append(errs, err)
 		}
 	}
-	return errors.Join(errs...)
+	return msgErrs, errors.Join(errs...)
 }
 
 func (b *Broker) publishOne(ctx context.Context, msg broker.Message) error {

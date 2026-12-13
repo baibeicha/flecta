@@ -63,6 +63,9 @@ const (
 
 	// maxDiscoveryBody — предел размера читаемого discovery-документа.
 	maxDiscoveryBody = 1 << 20
+
+	// defaultHTTPTimeout — таймаут HTTP-запросов discovery и device flow.
+	defaultHTTPTimeout = 15 * time.Second
 )
 
 // Ошибки пакета.
@@ -132,6 +135,9 @@ type Clients struct {
 	// dpopKey — ключ DPoP; nil — Bearer.
 	dpopKey *dpop.Key
 
+	// httpClient — выделенный HTTP-клиент для discovery и device flow (без редиректов).
+	httpClient *http.Client
+
 	epMu      sync.Mutex
 	endpoints map[string]endpointSet // issuer → эндпоинты из discovery
 	clients   map[string]*clientEntry
@@ -168,9 +174,10 @@ func New(ctx context.Context, cfg *Section, opts ...Option) (*Clients, error) {
 	}
 
 	c := &Clients{
-		now:       time.Now,
-		endpoints: make(map[string]endpointSet, len(cfg.Clients)),
-		clients:   make(map[string]*clientEntry, len(cfg.Clients)),
+		now:        time.Now,
+		httpClient: newDefaultHTTPClient(),
+		endpoints:  make(map[string]endpointSet, len(cfg.Clients)),
+		clients:    make(map[string]*clientEntry, len(cfg.Clients)),
 	}
 	for _, opt := range opts {
 		if opt != nil {
@@ -371,7 +378,7 @@ func (c *Clients) discovered(ctx context.Context, issuer string) (endpointSet, e
 		return eps, nil
 	}
 
-	doc, err := discover(ctx, issuer)
+	doc, err := discover(ctx, c.oidcHTTPClient(), issuer)
 	if err != nil {
 		return endpointSet{}, err
 	}
@@ -390,37 +397,90 @@ type discoveryDocument struct {
 	DeviceAuthorizationEndpoint string `json:"device_authorization_endpoint"`
 }
 
+func newDefaultHTTPClient() *http.Client {
+	return &http.Client{
+		Timeout: defaultHTTPTimeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
+func (c *Clients) oidcHTTPClient() *http.Client {
+	if c != nil && c.httpClient != nil {
+		return c.httpClient
+	}
+	return newDefaultHTTPClient()
+}
+
 // discover запрашивает <issuer>/.well-known/openid-configuration.
-func discover(ctx context.Context, issuer string) (discoveryDocument, error) {
-	url := issuer + wellKnownPath
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+func discover(ctx context.Context, httpClient *http.Client, issuer string) (discoveryDocument, error) {
+	if httpClient == nil {
+		httpClient = newDefaultHTTPClient()
+	}
+	discURL := issuer + wellKnownPath
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, discURL, nil)
 	if err != nil {
-		return discoveryDocument{}, fmt.Errorf("%w: GET %s: %w", ErrDiscovery, url, err)
+		return discoveryDocument{}, fmt.Errorf("%w: GET %s: %w", ErrDiscovery, discURL, err)
 	}
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
-		return discoveryDocument{}, fmt.Errorf("%w: GET %s: %w", ErrDiscovery, url, err)
+		return discoveryDocument{}, fmt.Errorf("%w: GET %s: %w", ErrDiscovery, discURL, err)
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxDiscoveryBody))
 	if err != nil {
-		return discoveryDocument{}, fmt.Errorf("%w: GET %s: %w", ErrDiscovery, url, err)
+		return discoveryDocument{}, fmt.Errorf("%w: GET %s: %w", ErrDiscovery, discURL, err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return discoveryDocument{}, fmt.Errorf("%w: GET %s: status %d", ErrDiscovery, url, resp.StatusCode)
+		return discoveryDocument{}, fmt.Errorf("%w: GET %s: status %d", ErrDiscovery, discURL, resp.StatusCode)
 	}
 
 	var doc discoveryDocument
 	if err := json.Unmarshal(body, &doc); err != nil {
-		return discoveryDocument{}, fmt.Errorf("%w: GET %s: %w", ErrDiscovery, url, err)
+		return discoveryDocument{}, fmt.Errorf("%w: GET %s: %w", ErrDiscovery, discURL, err)
+	}
+	if strings.TrimRight(doc.Issuer, "/") != issuer {
+		return discoveryDocument{}, fmt.Errorf("%w: issuer mismatch: got %q, want %q", ErrDiscovery, doc.Issuer, issuer)
 	}
 	if doc.TokenEndpoint == "" {
-		return discoveryDocument{}, fmt.Errorf("%w: %s", ErrNoTokenEndpoint, url)
+		return discoveryDocument{}, fmt.Errorf("%w: %s", ErrNoTokenEndpoint, discURL)
+	}
+	if err := validateEndpointURL(doc.TokenEndpoint, issuer); err != nil {
+		return discoveryDocument{}, fmt.Errorf("%w: invalid token_endpoint: %w", ErrDiscovery, err)
+	}
+	if doc.DeviceAuthorizationEndpoint != "" {
+		if err := validateEndpointURL(doc.DeviceAuthorizationEndpoint, issuer); err != nil {
+			return discoveryDocument{}, fmt.Errorf("%w: invalid device_authorization_endpoint: %w", ErrDiscovery, err)
+		}
 	}
 	return doc, nil
+}
+
+func validateEndpointURL(rawURL, issuer string) error {
+	u, err := url.Parse(rawURL)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return fmt.Errorf("malformed url %q", rawURL)
+	}
+	if strings.EqualFold(u.Scheme, "https") {
+		return nil
+	}
+	if strings.EqualFold(u.Scheme, "http") && isLocalHTTP(issuer) && isLocalHTTP(rawURL) {
+		return nil
+	}
+	return fmt.Errorf("scheme %q must be https", u.Scheme)
+}
+
+func isLocalHTTP(rawURL string) bool {
+	u, err := url.Parse(rawURL)
+	if err != nil || !strings.EqualFold(u.Scheme, "http") {
+		return false
+	}
+	host := u.Hostname()
+	return host == "127.0.0.1" || strings.EqualFold(host, "localhost") || host == "::1"
 }
 
 // transport — RoundTripper с Bearer- или DPoP-токеном клиента.

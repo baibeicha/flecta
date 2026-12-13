@@ -150,13 +150,7 @@ func (p *Policy) Do(ctx context.Context, fn func(context.Context) error) error {
 			return ErrOpen
 		}
 
-		callCtx := ctx
-		cancel := func() {}
-		if p.timeout > 0 {
-			callCtx, cancel = context.WithTimeout(ctx, p.timeout)
-		}
-		err := fn(callCtx)
-		cancel()
+		err := p.doAttempt(ctx, fn)
 
 		if p.breaker != nil {
 			if err != nil {
@@ -194,6 +188,27 @@ func (p *Policy) Do(ctx context.Context, fn func(context.Context) error) error {
 		}
 	}
 	return lastErr
+}
+
+// doAttempt выполняет одну попытку с таймаутом и при панике освобождает half-open пробу.
+func (p *Policy) doAttempt(ctx context.Context, fn func(context.Context) error) error {
+	callCtx := ctx
+	cancel := func() {}
+	if p.timeout > 0 {
+		callCtx, cancel = context.WithTimeout(ctx, p.timeout)
+	}
+	defer cancel()
+
+	completed := false
+	defer func() {
+		if !completed && p.breaker != nil {
+			p.breaker.Failure()
+		}
+	}()
+
+	err := fn(callCtx)
+	completed = true
+	return err
 }
 
 // String описывает политику (для логов).

@@ -1044,3 +1044,49 @@ func TestMiddlewareAfterAuthAndStructSubjectFallback(t *testing.T) {
 		t.Fatalf("unexpected bucket key: %+v", f.evals)
 	}
 }
+
+type getSubjectPrincipal struct {
+	id string
+}
+
+func (p getSubjectPrincipal) Authorities() []string { return nil }
+func (p getSubjectPrincipal) GetSubject() string    { return p.id }
+
+func TestMiddlewareKeyByGetSubjectAndNilTypedPrincipal(t *testing.T) {
+	f := newFakeClient()
+	lim := mustLimiter(t, f, &rlredis.Section{RPS: 10, Burst: 10, KeyBy: "subject"}, nil)
+
+	// GetSubject() fast path.
+	ctx := web.WithPrincipal(context.Background(), getSubjectPrincipal{id: "user-99"})
+	req := httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx)
+	req.RemoteAddr = "192.0.2.50:1234"
+	rec := httptest.NewRecorder()
+	lim.Middleware()(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+
+	// Nil typed pointer principal falls back to IP without panicking.
+	var nilSP *structPrincipal
+	ctxNil := web.WithPrincipal(context.Background(), nilSP)
+	reqNil := httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctxNil)
+	reqNil.RemoteAddr = "192.0.2.51:1234"
+	recNil := httptest.NewRecorder()
+	lim.Middleware()(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})).ServeHTTP(recNil, reqNil)
+	if recNil.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", recNil.Code)
+	}
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, ok := f.buckets["flecta:rl:subject:user-99"]; !ok {
+		t.Fatalf("missing bucket flecta:rl:subject:user-99 in %+v", f.buckets)
+	}
+	if _, ok := f.buckets["flecta:rl:ip:192.0.2.51"]; !ok {
+		t.Fatalf("missing bucket flecta:rl:ip:192.0.2.51 in %+v", f.buckets)
+	}
+}

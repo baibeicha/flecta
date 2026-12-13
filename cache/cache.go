@@ -101,19 +101,27 @@ func VersionedKey(ctx context.Context, c Cache, tags []string, key string) (stri
 	return b.String(), nil
 }
 
+// DefaultLoadTimeout — максимальное время выполнения load в GetOrLoad
+// после отвязки от отмены первого вызывающего.
+const DefaultLoadTimeout = 30 * time.Second
+
 // GetOrLoad возвращает значение из кэша или загружает его.
 //
 // Параллельные промахи по одному ключу в рамках процесса дедуплицируются
-// (singleflight): load вызывается один раз.
+// (singleflight): load вызывается один раз. Отмена контекста первого
+// вызывающего не прерывает загрузку для остальных ожидающих.
 func GetOrLoad[T any](ctx context.Context, c Cache, key string, ttl time.Duration, load func(context.Context) (T, error)) (T, error) {
 	if v, ok, err := GetJSON[T](ctx, c, key); err == nil && ok {
 		return v, nil
 	}
 
 	v, err := flight.DoContext(ctx, key, func() (any, error) {
+		loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), DefaultLoadTimeout)
+		defer cancel()
+
 		start := time.Now()
-		loaded, err := load(ctx)
-		Notify(ctx, Event{
+		loaded, err := load(loadCtx)
+		Notify(loadCtx, Event{
 			Op:        "load",
 			Namespace: NamespaceOf(key),
 			Key:       key,
@@ -124,7 +132,7 @@ func GetOrLoad[T any](ctx context.Context, c Cache, key string, ttl time.Duratio
 			return nil, err
 		}
 		// кэш best-effort: ошибка записи не ломает чтение
-		_ = SetJSON(ctx, c, key, loaded, ttl)
+		_ = SetJSON(loadCtx, c, key, loaded, ttl)
 		return loaded, nil
 	})
 	if err != nil {

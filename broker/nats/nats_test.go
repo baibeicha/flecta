@@ -889,3 +889,53 @@ func TestConnectOptionsInvalidTLS(t *testing.T) {
 		t.Fatal("expected error when cert_file set without key_file")
 	}
 }
+
+func TestPublishObserverPerMessageErrorAttribution(t *testing.T) {
+	b := testBroker(t, &Section{Subjects: []string{"it.attr.*"}})
+	ctx := context.Background()
+
+	var mu sync.Mutex
+	events := make([]broker.Event, 0, 2)
+	broker.RegisterObserver(broker.ObserverFunc(func(_ context.Context, ev broker.Event) {
+		if ev.Broker != brokerName || ev.Op != broker.OpPublish {
+			return
+		}
+		if ev.Topic == "" || ev.Topic == "it.attr.ok" {
+			mu.Lock()
+			events = append(events, ev)
+			mu.Unlock()
+		}
+	}))
+
+	err := b.Publish(ctx,
+		broker.Message{Topic: "", Body: []byte("bad")},
+		broker.Message{Topic: "it.attr.ok", Body: []byte("good")},
+	)
+	if err == nil {
+		t.Fatal("expected error for batch with invalid message")
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	if len(events) != 2 {
+		t.Fatalf("events = %d, want 2: %+v", len(events), events)
+	}
+	var sawBad, sawOK bool
+	for _, ev := range events {
+		switch ev.Topic {
+		case "":
+			sawBad = true
+			if ev.Err == nil {
+				t.Fatal("invalid message event has nil Err")
+			}
+		case "it.attr.ok":
+			sawOK = true
+			if ev.Err != nil {
+				t.Fatalf("valid message event got Err=%v, want nil", ev.Err)
+			}
+		}
+	}
+	if !sawBad || !sawOK {
+		t.Fatalf("missing expected events: sawBad=%v sawOK=%v", sawBad, sawOK)
+	}
+}

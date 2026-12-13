@@ -345,3 +345,52 @@ func TestSingleflightWaiterContextCancel(t *testing.T) {
 		t.Fatalf("waiter err = %v, want context.DeadlineExceeded", err)
 	}
 }
+
+func TestGetOrLoadLeaderCancelDoesNotFailWaiter(t *testing.T) {
+	c := newFakeCache()
+	started := make(chan struct{})
+	release := make(chan struct{})
+
+	ctxA, cancelA := context.WithCancel(context.Background())
+	defer cancelA()
+
+	errA := make(chan error, 1)
+	go func() {
+		_, err := GetOrLoad[string](ctxA, c, "sf:leader-cancel", time.Minute, func(loadCtx context.Context) (string, error) {
+			close(started)
+			<-release
+			if err := loadCtx.Err(); err != nil {
+				return "", err
+			}
+			return "loaded-ok", nil
+		})
+		errA <- err
+	}()
+
+	<-started
+
+	resB := make(chan string, 1)
+	errB := make(chan error, 1)
+	go func() {
+		v, err := GetOrLoad[string](context.Background(), c, "sf:leader-cancel", time.Minute, func(context.Context) (string, error) {
+			return "unexpected-second-load", nil
+		})
+		resB <- v
+		errB <- err
+	}()
+
+	// Give caller B a moment to join the in-flight singleflight call.
+	time.Sleep(15 * time.Millisecond)
+	cancelA()
+	close(release)
+
+	if err := <-errA; err != nil {
+		t.Fatalf("caller A err = %v, want nil", err)
+	}
+	if err := <-errB; err != nil {
+		t.Fatalf("caller B err = %v, want nil", err)
+	}
+	if got := <-resB; got != "loaded-ok" {
+		t.Fatalf("caller B value = %q, want %q", got, "loaded-ok")
+	}
+}

@@ -226,3 +226,43 @@ func TestBackoff(t *testing.T) {
 		t.Fatalf("constant: %s", got)
 	}
 }
+
+func TestBreakerPolicyPanicInHalfOpenDoesNotWedge(t *testing.T) {
+	p := New(CircuitBreaker(1, time.Minute))
+	now := time.Unix(1000, 0)
+	p.breaker.now = func() time.Time { return now }
+
+	// Trip the breaker to open.
+	boom := errors.New("boom")
+	if err := p.Do(context.Background(), func(context.Context) error { return boom }); !errors.Is(err, boom) {
+		t.Fatalf("err: %v", err)
+	}
+	if p.breaker.State() != "open" {
+		t.Fatalf("expected open, got %s", p.breaker.State())
+	}
+
+	// Advance past cooldown so the next call enters half-open (probing = true) and panics.
+	now = now.Add(2 * time.Minute)
+	var panicked any
+	func() {
+		defer func() { panicked = recover() }()
+		_ = p.Do(context.Background(), func(context.Context) error {
+			panic("probe panic")
+		})
+	}()
+	if panicked != "probe panic" {
+		t.Fatalf("expected re-panicked value %q, got %v", "probe panic", panicked)
+	}
+	if p.breaker.State() != "open" {
+		t.Fatalf("expected open after half-open panic, got %s", p.breaker.State())
+	}
+
+	// Advance past cooldown again; breaker must not be wedged and must allow a new probe.
+	now = now.Add(2 * time.Minute)
+	if err := p.Do(context.Background(), func(context.Context) error { return nil }); err != nil {
+		t.Fatalf("subsequent probe after cooldown failed: %v", err)
+	}
+	if p.breaker.State() != "closed" {
+		t.Fatalf("expected closed after successful probe, got %s", p.breaker.State())
+	}
+}

@@ -233,7 +233,7 @@ func (c *Clients) postForm(ctx context.Context, endpoint string, form url.Values
 		return 0, nil, err
 	}
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := c.oidcHTTPClient().Do(req)
 	if err != nil {
 		return 0, nil, err
 	}

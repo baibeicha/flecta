@@ -180,9 +180,37 @@ func TestNewDiscoveryErrors(t *testing.T) {
 		{
 			name: "no token endpoint",
 			handler: func(w http.ResponseWriter, r *http.Request) {
-				_, _ = io.WriteString(w, `{"issuer":"https://example.com"}`)
+				_, _ = fmt.Fprintf(w, `{"issuer":"http://%s"}`, r.Host)
 			},
 			want: ErrNoTokenEndpoint,
+		},
+		{
+			name: "issuer mismatch",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				_, _ = io.WriteString(w, `{"issuer":"https://other.example.com","token_endpoint":"https://other.example.com/token"}`)
+			},
+			want: ErrDiscovery,
+		},
+		{
+			name: "non-https token endpoint",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				_, _ = fmt.Fprintf(w, `{"issuer":"http://%s","token_endpoint":"http://idp.example.com/token"}`, r.Host)
+			},
+			want: ErrDiscovery,
+		},
+		{
+			name: "non-https device endpoint",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				_, _ = fmt.Fprintf(w, `{"issuer":"http://%s","token_endpoint":"https://idp.example.com/token","device_authorization_endpoint":"http://idp.example.com/device"}`, r.Host)
+			},
+			want: ErrDiscovery,
+		},
+		{
+			name: "redirect rejected",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				http.Redirect(w, r, "https://other.example.com"+wellKnownPath, http.StatusFound)
+			},
+			want: ErrDiscovery,
 		},
 	}
 
@@ -541,5 +569,37 @@ func TestSectionJSONConfig(t *testing.T) {
 	}
 	if got := req.form.Get("audience"); got != "https://api.example.com" {
 		t.Errorf("audience = %q, want %q", got, "https://api.example.com")
+	}
+}
+
+func TestPostFormDoesNotFollowRedirects(t *testing.T) {
+	redirected := false
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		redirected = true
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(target.Close)
+
+	srv := newOIDCServer(t)
+	clients := newTestClients(t, srv, "api")
+
+	redir := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL, http.StatusFound)
+	}))
+	t.Cleanup(redir.Close)
+
+	cl, err := clients.lookup("api")
+	if err != nil {
+		t.Fatalf("lookup: %v", err)
+	}
+	status, _, err := clients.postForm(context.Background(), redir.URL, url.Values{"grant_type": {"client_credentials"}}, cl)
+	if err != nil {
+		t.Fatalf("postForm: %v", err)
+	}
+	if status != http.StatusFound {
+		t.Fatalf("status = %d, want %d", status, http.StatusFound)
+	}
+	if redirected {
+		t.Fatal("postForm followed redirect, want no-redirect")
 	}
 }

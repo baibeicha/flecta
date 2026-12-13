@@ -137,8 +137,8 @@ func TestCreateTableSQL(t *testing.T) {
 	if !strings.Contains(sqlDefault, "key TEXT PRIMARY KEY") {
 		t.Fatalf("missing primary key in %q", sqlDefault)
 	}
-	if !strings.Contains(sqlDefault, "processed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP") {
-		t.Fatalf("missing processed_at in %q", sqlDefault)
+	if !strings.Contains(sqlDefault, "created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP") {
+		t.Fatalf("missing created_at in %q", sqlDefault)
 	}
 
 	sqlCustom := CreateTableSQL("custom_inbox")
@@ -214,5 +214,42 @@ func TestEnsureTableAndHandled(t *testing.T) {
 	}
 	if _, err := nilInbox.Handled(ctx, "msg-1"); err == nil {
 		t.Fatal("expected error for nil inbox Handled")
+	}
+}
+
+func TestEnsureTableAndHandleColumnParity(t *testing.T) {
+	ctx := context.Background()
+	d, err := db.Open(ctx, &db.Section{
+		Driver: "inboxtest_shared",
+		DSN:    config.Secret(t.Name()),
+	}, nil)
+	if err != nil {
+		t.Fatalf("db.Open: %v", err)
+	}
+	defer func() { _ = d.Close() }()
+
+	in, err := New(d, "", nil)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if err := in.EnsureTable(ctx); err != nil {
+		t.Fatalf("EnsureTable: %v", err)
+	}
+	ok, err := in.Handle(ctx, "msg-parity", func(context.Context, *db.Tx) error { return nil })
+	if err != nil || !ok {
+		t.Fatalf("Handle: ok=%v err=%v", ok, err)
+	}
+
+	st := getState(t.Name())
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	if len(st.execs) < 2 {
+		t.Fatalf("expected at least 2 execs (EnsureTable + Handle), got %d", len(st.execs))
+	}
+	if !strings.Contains(st.execs[0], "created_at") {
+		t.Fatalf("EnsureTable DDL missing created_at: %q", st.execs[0])
+	}
+	if !strings.Contains(st.execs[1], "created_at") {
+		t.Fatalf("Handle INSERT missing created_at: %q", st.execs[1])
 	}
 }
