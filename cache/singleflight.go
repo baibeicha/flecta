@@ -2,13 +2,14 @@ package cache
 
 import (
 	"context"
+	"reflect"
 	"sync"
 )
 
 // flightGroup — минимальный singleflight (без внешних зависимостей).
 type flightGroup struct {
 	mu    sync.Mutex
-	calls map[string]*flightCall
+	calls map[flightKey]*flightCall
 }
 
 type flightCall struct {
@@ -19,7 +20,7 @@ type flightCall struct {
 	panicVal any
 }
 
-var flight = &flightGroup{calls: make(map[string]*flightCall)}
+var flight = &flightGroup{calls: make(map[flightKey]*flightCall)}
 
 // ForgetFlight removes key from the package-level singleflight group so
 // subsequent GetOrLoad calls start a fresh load instead of waiting on an
@@ -31,19 +32,23 @@ func ForgetFlight(key string) {
 // Forget removes key from the in-flight map so subsequent callers start a new call.
 func (g *flightGroup) Forget(key string) {
 	g.mu.Lock()
-	delete(g.calls, key)
+	for k := range g.calls {
+		if k.name == key {
+			delete(g.calls, k)
+		}
+	}
 	g.mu.Unlock()
 }
 
 // Do выполняет fn один раз для ключа среди параллельных вызовов.
 func (g *flightGroup) Do(key string, fn func() (any, error)) (any, error) {
-	return g.DoContext(context.Background(), key, fn)
+	return g.DoContext(context.Background(), flightKey{name: key}, fn)
 }
 
 // DoContext выполняет fn один раз для ключа среди параллельных вызовов.
 // Ожидающие вызовы уважают отмену ctx; паника внутри fn безопасно
 // очищает запись и пробуждает всех ожидающих.
-func (g *flightGroup) DoContext(ctx context.Context, key string, fn func() (any, error)) (any, error) {
+func (g *flightGroup) DoContext(ctx context.Context, key flightKey, fn func() (any, error)) (any, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -91,4 +96,22 @@ func (g *flightGroup) DoContext(ctx context.Context, key string, fn func() (any,
 	c.val, c.err = fn()
 	finished = true
 	return c.val, c.err
+}
+
+type flightKey struct {
+	name    string
+	backend Cache
+	result  reflect.Type
+	unique  *byte
+}
+
+func loadKey[T any](c Cache, key string) flightKey {
+	k := flightKey{name: key, result: reflect.TypeOf((*T)(nil)).Elem()}
+	// A value backend may contain non-comparable fields or have no stable identity.
+	if reflect.ValueOf(c).Kind() == reflect.Ptr {
+		k.backend = c
+	} else {
+		k.unique = new(byte)
+	}
+	return k
 }

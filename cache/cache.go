@@ -115,7 +115,7 @@ func GetOrLoad[T any](ctx context.Context, c Cache, key string, ttl time.Duratio
 		return v, nil
 	}
 
-	v, err := flight.DoContext(ctx, key, func() (any, error) {
+	v, err := flight.DoContext(ctx, loadKey[T](c, key), func() (any, error) {
 		loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), DefaultLoadTimeout)
 		defer cancel()
 

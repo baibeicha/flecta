@@ -394,3 +394,24 @@ func TestGetOrLoadLeaderCancelDoesNotFailWaiter(t *testing.T) {
 		t.Fatalf("caller B value = %q, want %q", got, "loaded-ok")
 	}
 }
+
+func TestFlightIsolation(t *testing.T) {
+	a, b := newFakeCache(), newFakeCache()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	ready, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(done)
+		_, _ = GetOrLoad(ctx, a, "same", time.Minute, func(context.Context) (int, error) { close(ready); <-release; return 1, nil })
+	}()
+	<-ready
+	defer func() { close(release); <-done }()
+	v, e := GetOrLoad(ctx, b, "same", time.Minute, func(context.Context) (int, error) { return 2, nil })
+	if e != nil || v != 2 {
+		t.Fatal(v, e)
+	}
+	w, e := GetOrLoad(ctx, a, "same", time.Minute, func(context.Context) (string, error) { return "ok", nil })
+	if e != nil || w != "ok" {
+		t.Fatal(w, e)
+	}
+}
