@@ -265,3 +265,24 @@ func BenchmarkFilterMapLoop(b *testing.B) {
 		_ = out
 	}
 }
+
+func TestParallelPanicCaller(t *testing.T) {
+	for _, op := range []string{"map", "filter", "each"} {
+		t.Run(op, func(t *testing.T) {
+			defer func() {
+				if recover() != "boom" {
+					t.Fatal("missing caller panic")
+				}
+			}()
+			s := stream.Range(0, 100).Parallel(2)
+			switch op {
+			case "map":
+				s.Map(func(int) int { panic("boom") }).Collect()
+			case "filter":
+				s.Filter(func(int) bool { panic("boom") }).Collect()
+			default:
+				s.ForEach(func(int) { panic("boom") })
+			}
+		})
+	}
+}

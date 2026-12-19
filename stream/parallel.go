@@ -4,6 +4,7 @@ import (
 	"iter"
 	"slices"
 	"sync"
+	"sync/atomic"
 )
 
 func workerCount(workers, n int) int {
@@ -26,22 +27,7 @@ func parallelMap[T, U any](seq iter.Seq[T], workers int, f func(T) U) iter.Seq[U
 		out := make([]U, len(items))
 		n := workerCount(workers, len(items))
 
-		jobs := make(chan int)
-		var wg sync.WaitGroup
-		wg.Add(n)
-		for w := 0; w < n; w++ {
-			go func() {
-				defer wg.Done()
-				for i := range jobs {
-					out[i] = f(items[i])
-				}
-			}()
-		}
-		for i := range items {
-			jobs <- i
-		}
-		close(jobs)
-		wg.Wait()
+		runWorkers(n, len(items), func(i int) { out[i] = f(items[i]) })
 
 		for _, v := range out {
 			if !yield(v) {
@@ -61,22 +47,7 @@ func parallelFilter[T any](seq iter.Seq[T], workers int, pred func(T) bool) iter
 		keep := make([]bool, len(items))
 		n := workerCount(workers, len(items))
 
-		jobs := make(chan int)
-		var wg sync.WaitGroup
-		wg.Add(n)
-		for w := 0; w < n; w++ {
-			go func() {
-				defer wg.Done()
-				for i := range jobs {
-					keep[i] = pred(items[i])
-				}
-			}()
-		}
-		for i := range items {
-			jobs <- i
-		}
-		close(jobs)
-		wg.Wait()
+		runWorkers(n, len(items), func(i int) { keep[i] = pred(items[i]) })
 
 		for i, v := range items {
 			if keep[i] && !yield(v) {
@@ -94,20 +65,35 @@ func parallelForEach[T any](seq iter.Seq[T], workers int, f func(T)) {
 	}
 	n := workerCount(workers, len(items))
 
-	jobs := make(chan T)
+	runWorkers(n, len(items), func(i int) { f(items[i]) })
+}
+
+// runWorkers joins all callbacks before propagating the first panic to the caller.
+func runWorkers(n, size int, run func(int)) {
+	var next atomic.Int64
+	var stopped atomic.Bool
+	var first any
 	var wg sync.WaitGroup
 	wg.Add(n)
 	for w := 0; w < n; w++ {
 		go func() {
 			defer wg.Done()
-			for v := range jobs {
-				f(v)
+			defer func() {
+				if v := recover(); v != nil && !stopped.Swap(true) {
+					first = v
+				}
+			}()
+			for !stopped.Load() {
+				i := int(next.Add(1) - 1)
+				if i >= size {
+					return
+				}
+				run(i)
 			}
 		}()
 	}
-	for _, v := range items {
-		jobs <- v
-	}
-	close(jobs)
 	wg.Wait()
+	if stopped.Load() {
+		panic(first)
+	}
 }
