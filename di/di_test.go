@@ -588,3 +588,17 @@ func TestCloseContextCascade(t *testing.T) {
 		t.Fatalf("close cascade: %v", got)
 	}
 }
+
+type brokenInit struct{ calls int }
+
+func (b *brokenInit) Init(context.Context) error { b.calls++; return errors.New("broken") }
+func TestFailedStartSticky(t *testing.T) {
+	c := di.New()
+	b := new(brokenInit)
+	must(t, c.Provide(di.Provider{Ctor: func() *brokenInit { return b }}))
+	mustBuild(t, c)
+	a := c.Start(context.Background())
+	if a == nil || a != c.Start(context.Background()) || b.calls != 1 {
+		t.Fatal(a, b.calls)
+	}
+}

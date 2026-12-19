@@ -250,26 +250,25 @@ func (c *Container) Start(ctx context.Context) error {
 	if !c.built {
 		return ErrNotBuilt
 	}
-	if c.started {
-		return nil
-	}
-	var errs []error
-	for _, p := range c.order {
-		if p.scoped {
-			continue
-		}
-		err := c.eachComponent(p, func(v reflect.Value) error {
-			if init, ok := v.Interface().(interface{ Init(context.Context) error }); ok {
-				return init.Init(ctx)
+	c.startOnce.Do(func() {
+		var errs []error
+		for _, p := range c.order {
+			if p.scoped {
+				continue
 			}
-			return nil
-		})
-		if err != nil {
-			errs = append(errs, err)
+			err := c.eachComponent(p, func(v reflect.Value) error {
+				if init, ok := v.Interface().(interface{ Init(context.Context) error }); ok {
+					return init.Init(ctx)
+				}
+				return nil
+			})
+			if err != nil {
+				errs = append(errs, err)
+			}
 		}
-	}
-	c.started = true
-	return errors.Join(errs...)
+		c.startErr = errors.Join(errs...)
+	})
+	return c.startErr
 }
 
 // Close вызывает Shutdown компонентов в обратном порядке. Идемпотентен.

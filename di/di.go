@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+	"sync"
 )
 
 var (
@@ -284,10 +285,11 @@ type Container struct {
 	values     ValueResolver
 	decorators []*decoratorSpec
 
-	built   bool
-	started bool
-	closed  bool
-	applied bool
+	built     bool
+	startOnce sync.Once
+	startErr  error
+	closed    bool
+	applied   bool
 }
 
 // Decorator — описание декоратора компонента.
